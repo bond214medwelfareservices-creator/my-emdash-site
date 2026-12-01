@@ -4,6 +4,14 @@
 	"main": "./src/worker.ts",
 	"compatibility_date": "2026-02-24",
 	"compatibility_flags": ["nodejs_compat"],
+	// Plain-text variables. A deploy replaces the Worker's text variables with
+	// this list, so variables added in the dashboard must also be kept here.
+	// Secrets (e.g. EMDASH_OAUTH_GITHUB_CLIENT_SECRET) are set in the dashboard
+	// and are not affected by deploys.
+	"vars": {
+		// GitHub OAuth App client ID for admin login (public, not a secret)
+		"EMDASH_OAUTH_GITHUB_CLIENT_ID": "Ov23liOGlbREa6wpwzF6",
+	},
 	"d1_databases": [
 		{
 			"binding": "DB",
