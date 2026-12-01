@@ -24,14 +24,32 @@
 			"id": "b1a100c0a9a9471a9e048496459a4766",
 		},
 	],
-	// Same binding for preview deployments (non-production branches)
+	// Preview deployments (non-production branches). Bindings are not
+	// inherited from the top level, so each one is repeated here. Previews
+	// share the production database and media bucket.
 	"previews": {
+		"d1_databases": [
+			{
+				"binding": "DB",
+				"database_name": "my-emdash-site",
+				"database_id": "5e9d56e5-d8e1-4b12-b725-f1935d206bb9",
+			},
+		],
+		"r2_buckets": [
+			{
+				"binding": "MEDIA",
+				"bucket_name": "my-emdash-media",
+			},
+		],
 		"kv_namespaces": [
 			{
 				"binding": "SESSION",
 				"id": "b1a100c0a9a9471a9e048496459a4766",
 			},
 		],
+		"durable_objects": {
+			"bindings": [{ "name": "EMDASH_ROOMS", "class_name": "EmDashRoom" }],
+		},
 	},
 	// Co-editing rooms, one Durable Object per entry being edited
 	"durable_objects": {
