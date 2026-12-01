@@ -19,7 +19,7 @@ const review = isReviewHost(Astro.url);
 
 /* チームの挿絵（team.jpg）。public/images/ に置いたらパスを入れる。 */
 type Photo = { src: string; width: number; height: number };
-const TEAM_IMAGE = null as Photo | null;
+const TEAM_IMAGE = { src: "/images/team.webp", width: 1536, height: 1024 } as Photo | null;
 const TEAM_ALT = "りんくのスタッフ6人が、テーブルを囲んで和やかに打ち合わせをしているイラスト";
 
 type StaffData = {
