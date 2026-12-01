@@ -1,0 +1,97 @@
+---
+/** ページ下の「ご相談・お問い合わせ」ボックス（代表あいさつ・スタッフ紹介で共通） */
+import { STATION } from "../../utils/station";
+interface Props {
+	/** 営業時間の下に出す小さな注記（任意） */
+	note?: string;
+}
+---
+
+<section class="frame contact-box-wrap" aria-labelledby="contact-box-title">
+	<div class="contact-box">
+		<h2 id="contact-box-title" class="contact-box__title">ご相談・お問い合わせ</h2>
+		<p>「こんなことで相談していいのかな」と迷うときも、まずはお電話ください。</p>
+		<a class="contact-box__tel" href={`tel:${STATION.tel.replace(/-/g, "")}`}>
+			電話する　{STATION.tel}
+		</a>
+		<p class="contact-box__small">{STATION.hoursLabel}</p>
+		{Astro.props.note && <p class="contact-box__small">{Astro.props.note}</p>}
+		<div class="contact-box__links">
+			<a href="/#flow" class="contact-box__link contact-box__link--family">ご家族の方のご相談 →</a>
+			<a href="/#partners" class="contact-box__link contact-box__link--partner">関係機関の方へ →</a>
+		</div>
+	</div>
+</section>
+
+<style>
+	.contact-box-wrap {
+		margin-top: clamp(3.5rem, 2.5rem + 4vw, 4.5rem);
+	}
+
+	.contact-box {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--spacing-4);
+		padding: clamp(1.75rem, 1.25rem + 2vw, 2.25rem) clamp(1.25rem, 1rem + 1.5vw, 1.75rem);
+		border-radius: 28px;
+		background: #fde9ea;
+		text-align: center;
+	}
+
+	.contact-box__title {
+		font-size: clamp(1.5rem, 1.25rem + 1vw, 1.875rem);
+	}
+
+	.contact-box__tel {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0.75rem 2rem;
+		border-radius: 999px;
+		/* Darker than the accent so white text stays above 4.5:1 */
+		background: #b9505b;
+		color: #fff;
+		font-size: 1.25rem;
+		font-weight: 700;
+		text-decoration: none;
+	}
+
+	.contact-box__tel:hover {
+		background: #a3434d;
+		color: #fff;
+	}
+
+	.contact-box__small {
+		font-size: var(--font-size-sm);
+		color: var(--color-text-secondary);
+	}
+
+	.contact-box__links {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--spacing-3);
+	}
+
+	.contact-box__link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0.5rem 1.375rem;
+		border-radius: 999px;
+		background: #fff;
+		font-weight: 700;
+		text-decoration: none;
+	}
+
+	.contact-box__link--family {
+		color: #a8434d;
+		box-shadow: inset 0 0 0 1.5px #e8a9ae;
+	}
+
+	.contact-box__link--partner {
+		color: #4f6e35;
+		box-shadow: inset 0 0 0 1.5px #b9cfa4;
+	}
+</style>

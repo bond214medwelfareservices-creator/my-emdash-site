@@ -1,0 +1,565 @@
+---
+import { getEmDashCollection } from "emdash";
+import { Image } from "emdash/ui";
+import Base from "../layouts/Base.astro";
+import Breadcrumb from "../components/page/Breadcrumb.astro";
+import PageHead from "../components/page/PageHead.astro";
+import ContactBox from "../components/page/ContactBox.astro";
+import Tbd from "../components/page/Tbd.astro";
+import { STATION } from "../utils/station";
+
+/*
+ * スタッフ情報は管理画面の「スタッフ」コレクションで編集する。
+ * 表示順の小さい順に並ぶ。Q&A は回答がある質問だけを出し、
+ * 最初の2問より後は「もっと見る」の中に入れる。
+ */
+
+/* チームの挿絵（team.jpg）。public/images/ に置いたらパスを入れる。 */
+type Photo = { src: string; width: number; height: number };
+const TEAM_IMAGE = null as Photo | null;
+const TEAM_ALT = "りんくのスタッフ6人が、テーブルを囲んで和やかに打ち合わせをしているイラスト";
+
+type StaffData = {
+	title?: string;
+	kana?: string;
+	role?: string;
+	profession?: string;
+	sort_order?: number;
+	photo?: { id: string; src?: string; alt?: string } | null;
+	qualifications?: string;
+	career?: string;
+	[key: string]: unknown;
+};
+
+let entries: Array<{ id: string; data: StaffData }> = [];
+try {
+	const result = await getEmDashCollection("staff" as never, { limit: 100 });
+	if (Astro.cache?.enabled) Astro.cache.set(result.cacheHint);
+	entries = result.entries as unknown as typeof entries;
+} catch {
+	// The collection may not exist yet on a fresh database.
+	entries = [];
+}
+
+const lines = (text?: string) =>
+	(text ?? "")
+		.split(/\r?\n/)
+		.map((l) => l.trim())
+		.filter(Boolean);
+
+const questionLabels = (profession?: string) => [
+	"子どもと遊ぶとき、得意なことは？",
+	`${profession === "作業療法士" ? "作業療法" : "看護"}の仕事で、得意なことや力を入れていることは？`,
+	"関わるときに大事にしていることは？",
+	"休みの日の過ごし方は？",
+	"学生時代の部活は？",
+	"最近ハマっていることは？",
+	"好きな食べ物は？",
+];
+
+const VISIBLE_QA = 2;
+
+const staff = entries
+	.map((e) => e.data)
+	.filter((d) => d.title)
+	.sort((a, b) => (a.sort_order ?? 999) - (b.sort_order ?? 999))
+	.map((d) => {
+		const labels = questionLabels(d.profession);
+		const qa = labels
+			.map((q, i) => ({ q, a: String(d[`q${i + 1}`] ?? "").trim() }))
+			.filter((x) => x.a);
+		return {
+			name: d.title!,
+			kana: d.kana,
+			role: d.role || d.profession,
+			isOt: d.profession === "作業療法士",
+			photo: d.photo?.id || d.photo?.src ? d.photo : null,
+			qualifications: lines(d.qualifications),
+			career: lines(d.career),
+			qaVisible: qa.slice(0, VISIBLE_QA),
+			qaMore: qa.slice(VISIBLE_QA),
+		};
+	});
+
+const professions = [
+	{
+		name: "看護師",
+		tone: "pink",
+		body: "眠りや食事、体調、お薬などの医療のことと、家や学校での暮らしのことを、両方の目で見ていきます。",
+	},
+	{
+		name: "作業療法士",
+		tone: "blue",
+		body: "遊びや身の回りのことなど、毎日の「していること」を通して、その子が過ごしやすくなる工夫を一緒に考えます。",
+	},
+];
+
+const pageTitle = `スタッフ紹介｜${STATION.name}`;
+const description =
+	"訪問看護ステーション りんく（東京都羽村市）のスタッフ紹介です。精神科での経験がある看護師と作業療法士が、ご自宅にうかがいます。";
+---
+
+<Base title={pageTitle} description={description}>
+	<div class="subpage">
+		<Breadcrumb current="スタッフ紹介" />
+		<PageHead
+			eyebrow="STAFF"
+			title="スタッフ紹介"
+			lead="ご自宅に伺うのは、どんな人なのか。りんくのスタッフをご紹介します。"
+		/>
+
+		<section class="frame team" aria-label="チームのイメージ">
+			{
+				TEAM_IMAGE ? (
+					<img
+						src={TEAM_IMAGE.src}
+						alt={TEAM_ALT}
+						width={TEAM_IMAGE.width}
+						height={TEAM_IMAGE.height}
+						decoding="async"
+					/>
+				) : (
+					<div class="team__placeholder" role="img" aria-label={TEAM_ALT}>
+						<span aria-hidden="true">チームの挿絵（team.jpg）を入れる場所</span>
+					</div>
+				)
+			}
+		</section>
+
+		<section class="frame professions-wrap" aria-label="在籍している職種">
+			<ul class="professions">
+				{
+					professions.map((p) => (
+						<li class:list={["profession", `profession--${p.tone}`]}>
+							<h2 class="profession__name">{p.name}</h2>
+							<p>{p.body}</p>
+						</li>
+					))
+				}
+			</ul>
+			<p class="professions__tbd">
+				<Tbd text="【要確認：りんくでの職種ごとの役割の書き方】" />
+			</p>
+		</section>
+
+		<section class="frame experience-wrap" aria-label="経験">
+			<p class="experience">
+				虐待対応や要保護児童対策地域協議会（地域で子どもを見守る関係機関のネットワーク）、学校との連携にも関わってきました。ご家庭だけでなく、学校や地域の関係機関と一緒に考えることを大切にしています。
+			</p>
+		</section>
+
+		<section class="frame staff-wrap" aria-labelledby="staff-title">
+			<h2 id="staff-title" class="staff-title">スタッフ</h2>
+			<p class="staff-tbd"><Tbd text="【要確認：アイコンは写真か似顔絵か】" /></p>
+			{
+				staff.length === 0 ? (
+					<p class="staff-empty">スタッフの紹介を準備しています。</p>
+				) : (
+					<ul class="staff-list">
+						{staff.map((s) => (
+							<li class="staff-card">
+								<div class="staff-card__head">
+									<div class="staff-card__icon">
+										{s.photo && (
+											<Image image={s.photo} alt={s.photo.alt || ""} width={88} height={88} />
+										)}
+									</div>
+									<div class="staff-card__names">
+										<span class:list={["staff-card__role", { "staff-card__role--ot": s.isOt }]}>
+											{s.role}
+										</span>
+										<span class="staff-card__name">{s.name}</span>
+										{s.kana && <span class="staff-card__kana">{s.kana}</span>}
+									</div>
+								</div>
+
+								{s.qualifications.length > 0 && (
+									<div class="staff-card__block">
+										<h3 class="staff-card__label">資格</h3>
+										<ul>
+											{s.qualifications.map((q) => (
+												<li>
+													<Tbd text={q} />
+												</li>
+											))}
+										</ul>
+									</div>
+								)}
+
+								{s.career.length > 0 && (
+									<div class="staff-card__block">
+										<h3 class="staff-card__label">経歴</h3>
+										{s.career.length === 1 && /^【要確認/.test(s.career[0]!) ? (
+											<p>
+												<Tbd text={s.career[0]!} />
+											</p>
+										) : (
+											<ul>
+												{s.career.map((c) => (
+													<li>
+														<Tbd text={c} />
+													</li>
+												))}
+											</ul>
+										)}
+									</div>
+								)}
+
+								{s.qaVisible.length > 0 && (
+									<div class="qa">
+										<h3 class="qa__title">Q&amp;A</h3>
+										<dl class="qa__list">
+											{s.qaVisible.map((x) => (
+												<div class="qa__item">
+													<dt>Q. {x.q}</dt>
+													<dd>{x.a}</dd>
+												</div>
+											))}
+										</dl>
+										{s.qaMore.length > 0 && (
+											<details class="qa__more">
+												<summary>
+													<span class="qa__open">もっと見る　＋</span>
+													<span class="qa__close">閉じる　－</span>
+												</summary>
+												<dl class="qa__list">
+													{s.qaMore.map((x) => (
+														<div class="qa__item">
+															<dt>Q. {x.q}</dt>
+															<dd>{x.a}</dd>
+														</div>
+													))}
+												</dl>
+											</details>
+										)}
+									</div>
+								)}
+							</li>
+						))}
+					</ul>
+				)
+			}
+		</section>
+
+		<section class="frame links-wrap" aria-label="関連ページ">
+			<a href="/message" class="link-card link-card--green">
+				<span class="link-card__small">{STATION.operator} 代表社員　岩澤 竜弥（看護師）</span>
+				<h2 class="link-card__title">代表あいさつ</h2>
+				<span class="link-card__go">代表あいさつを読む →</span>
+			</a>
+			<a href="/recruit" class="link-card link-card--white">
+				<span class="link-card__small link-card__small--blue">採用</span>
+				<h2 class="link-card__title">一緒に働く仲間を募集しています</h2>
+				<span class="link-card__go link-card__go--blue">採用情報を見る →</span>
+			</a>
+		</section>
+
+		<ContactBox />
+	</div>
+</Base>
+
+<style>
+	.team {
+		margin-top: var(--spacing-8);
+	}
+
+	.team img,
+	.team__placeholder {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 3 / 2;
+		border-radius: 24px;
+		object-fit: cover;
+	}
+
+	.team__placeholder {
+		display: grid;
+		place-items: center;
+		background: #f3e6d6;
+		color: var(--color-text-secondary);
+		font-size: var(--font-size-sm);
+	}
+
+	.professions-wrap {
+		margin-top: var(--spacing-12);
+	}
+
+	.professions {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--spacing-5);
+		padding: 0;
+		list-style: none;
+	}
+
+	@media (max-width: 720px) {
+		.professions {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	.profession {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-2);
+		padding: 1.5rem 1.625rem;
+		border-radius: 20px;
+		font-size: 0.9375rem;
+		line-height: 1.85;
+	}
+
+	.profession--pink {
+		background: #fde9ea;
+	}
+
+	.profession--blue {
+		background: var(--rk-blue-soft);
+	}
+
+	.profession__name {
+		font-size: 1.1875rem;
+	}
+
+	.professions__tbd {
+		margin-top: var(--spacing-3);
+	}
+
+	.experience-wrap {
+		margin-top: var(--spacing-10);
+	}
+
+	.experience {
+		padding: 1.375rem 1.625rem;
+		border-radius: 20px;
+		background: #fff;
+		box-shadow: inset 0 0 0 1px var(--color-border);
+		font-size: 0.9375rem;
+		line-height: 1.9;
+	}
+
+	.staff-wrap {
+		margin-top: clamp(3.5rem, 2.5rem + 4vw, 4rem);
+	}
+
+	.staff-title {
+		font-size: clamp(1.5rem, 1.25rem + 1vw, 1.875rem);
+		letter-spacing: 0.04em;
+	}
+
+	.staff-tbd {
+		margin: var(--spacing-2) 0 var(--spacing-5);
+	}
+
+	.staff-empty {
+		color: var(--color-text-secondary);
+	}
+
+	.staff-list {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+		align-items: start;
+		gap: var(--spacing-5);
+		padding: 0;
+		list-style: none;
+	}
+
+	.staff-card {
+		display: flex;
+		flex-direction: column;
+		gap: 0.875rem;
+		padding: 1.625rem 1.5rem;
+		border-radius: 24px;
+		background: #fff;
+		box-shadow: inset 0 0 0 1px var(--color-border);
+	}
+
+	.staff-card__head {
+		display: flex;
+		align-items: center;
+		gap: var(--spacing-4);
+	}
+
+	.staff-card__icon {
+		flex: none;
+		width: 88px;
+		height: 88px;
+		overflow: hidden;
+		border-radius: 50%;
+		background: #f3e6d6;
+	}
+
+	.staff-card__icon :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.staff-card__names {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	.staff-card__role {
+		font-size: 0.8125rem;
+		font-weight: 700;
+		color: #a8434d;
+	}
+
+	.staff-card__role--ot {
+		color: var(--rk-blue);
+	}
+
+	.staff-card__name {
+		font-family: var(--font-heading);
+		font-size: 1.3125rem;
+		font-weight: 700;
+		line-height: 1.4;
+	}
+
+	.staff-card__kana {
+		font-size: 0.75rem;
+		color: var(--color-text-secondary);
+	}
+
+	.staff-card__block {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+	}
+
+	.staff-card__label {
+		font-family: var(--font-body);
+		font-size: 0.8125rem;
+		font-weight: 700;
+		color: var(--color-text-secondary);
+		letter-spacing: 0;
+	}
+
+	.staff-card__block ul {
+		margin: 0;
+		padding-left: 1.2em;
+		font-size: 0.875rem;
+		line-height: 1.7;
+	}
+
+	.staff-card__block p {
+		font-size: 0.875rem;
+	}
+
+	.qa {
+		display: flex;
+		flex-direction: column;
+		gap: 0.625rem;
+		padding: 1rem 1.125rem;
+		border-radius: 16px;
+		background: var(--rk-bg);
+	}
+
+	.qa__title {
+		font-size: 0.9375rem;
+	}
+
+	.qa__list {
+		display: flex;
+		flex-direction: column;
+		gap: 0.625rem;
+		margin: 0;
+	}
+
+	.qa__item dt {
+		font-size: 0.8125rem;
+		font-weight: 700;
+		color: var(--rk-green);
+		line-height: 1.6;
+	}
+
+	.qa__item dd {
+		margin: 2px 0 0;
+		font-size: 0.875rem;
+		line-height: 1.7;
+	}
+
+	.qa__more summary {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		font-size: 0.875rem;
+		font-weight: 700;
+		color: #a8434d;
+		cursor: pointer;
+		list-style: none;
+	}
+
+	.qa__more summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.qa__more[open] .qa__open,
+	.qa__more:not([open]) .qa__close {
+		display: none;
+	}
+
+	.qa__more .qa__list {
+		padding-top: 0.25rem;
+	}
+
+	.links-wrap {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--spacing-5);
+		margin-top: clamp(3.5rem, 2.5rem + 4vw, 4rem);
+	}
+
+	@media (max-width: 720px) {
+		.links-wrap {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	.link-card {
+		display: flex;
+		flex-direction: column;
+		gap: 0.375rem;
+		padding: 1.5rem 1.75rem;
+		border-radius: 20px;
+		color: var(--rk-ink);
+		text-decoration: none;
+	}
+
+	.link-card--green {
+		background: var(--rk-green-soft);
+	}
+
+	.link-card--white {
+		background: #fff;
+		box-shadow: inset 0 0 0 1px var(--color-border);
+	}
+
+	.link-card__small {
+		font-size: 0.8125rem;
+		font-weight: 700;
+		color: var(--rk-green);
+	}
+
+	.link-card__small--blue,
+	.link-card__go--blue {
+		color: var(--rk-blue);
+	}
+
+	.link-card__title {
+		font-size: 1.1875rem;
+	}
+
+	.link-card__go {
+		font-weight: 700;
+		color: var(--rk-green);
+	}
+
+	.link-card:hover .link-card__go {
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+</style>

@@ -1,0 +1,264 @@
+---
+import Base from "../layouts/Base.astro";
+import Breadcrumb from "../components/page/Breadcrumb.astro";
+import PageHead from "../components/page/PageHead.astro";
+import ContactBox from "../components/page/ContactBox.astro";
+import Tbd from "../components/page/Tbd.astro";
+import { STATION } from "../utils/station";
+
+/* 代表の写真（または似顔絵）。public/images/ に置いたらパスを入れる。 */
+type Photo = { src: string; alt: string; width: number; height: number };
+const PHOTO = null as Photo | null;
+
+/* あいさつ本文（一字一句このまま。段落ごと） */
+const paragraphs = [
+	"私たちは、「確かな技術とていねいさで安心を届けたい」という想いのもと、地域に根ざした訪問看護を提供しています。",
+	"これまで小児医療や児童精神、医療的ケア児支援の現場に携わる中で強く感じてきたのは、専門的な知識や技術だけでなく、一人ひとりにていねいに向き合う姿勢の重要性です。どれほど優れた医療であっても、安心できる関係性がなければ、本当の意味での支援にはつながりません。",
+	"当ステーションには、児童精神科病棟や精神科病棟での臨床経験を持つ看護師や作業療法士が在籍しており、専門性と実践力に裏付けられた質の高いケアを提供しています。発達特性や精神的な課題を抱えるお子さまにも、状況に応じた適切なアセスメントと支援を行っています。",
+	"また、男性スタッフが多く在籍していることも私たちの特徴です。女性看護師も在籍し、ご利用者様の特性や安心感に応じた関わりができる体制を整えています。特に思春期のお子さまや関係づくりに配慮が必要なケースにおいても、信頼関係を大切に支援を行っています。",
+	"訪問看護ステーション「りんく」は、医療と生活、そして人と人とを“つなぐ”存在として、一つひとつの関わりを大切にしながら、安心できる支援を積み重ねていきます。",
+	"今後ともどうぞよろしくお願い申し上げます。",
+];
+
+const history = [
+	{ item: "小児科病棟", detail: "約8年" },
+	{ item: "児童精神科病棟", detail: "約2年" },
+	{ item: "重症心身障害児の放課後等デイサービス", detail: "約4年" },
+	{ item: "訪問看護ステーションの立ち上げ・管理", detail: "約1年3か月" },
+	{
+		item: "2024年　独立",
+		detail: "合同会社Bondを設立し、2024年9月に訪問看護ステーション りんくを開設",
+		accent: true,
+	},
+	{
+		item: "2026年4月から",
+		detail:
+			"羽村市自立支援協議会 児童部会に選任（自立支援協議会は、障害のある人や子どもが地域で暮らしていくための課題を、市や関係機関が一緒に話し合う場です）",
+		accent: true,
+	},
+];
+
+const pageTitle = `代表あいさつ｜${STATION.name}`;
+const description =
+	"訪問看護ステーション りんく（東京都羽村市）の代表あいさつです。代表からのごあいさつと、これまでの歩みをご紹介します。";
+---
+
+<Base title={pageTitle} description={description}>
+	<div class="subpage">
+		<Breadcrumb current="代表あいさつ" />
+		<PageHead
+			eyebrow="MESSAGE"
+			title="代表あいさつ"
+			lead="代表からのごあいさつと、これまでの歩みをご紹介します。"
+		/>
+
+		<section class="frame greeting" aria-label="ごあいさつ">
+			<div class="greeting__photo">
+				{
+					PHOTO ? (
+						<img
+							src={PHOTO.src}
+							alt={PHOTO.alt}
+							width={PHOTO.width}
+							height={PHOTO.height}
+							loading="lazy"
+							decoding="async"
+						/>
+					) : (
+						<div class="greeting__placeholder">
+							<span>代表の写真、または似顔絵イラスト</span>
+							<Tbd text="【要確認：写真かイラストか・掲載可否】" />
+						</div>
+					)
+				}
+			</div>
+			<div class="greeting__body">
+				{paragraphs.map((p) => <p>{p}</p>)}
+				<p class="greeting__sign">
+					{STATION.operator} 代表社員<br />
+					<span class="greeting__name">岩澤 竜弥</span>（看護師）
+				</p>
+			</div>
+		</section>
+
+		<section class="frame history-wrap" aria-labelledby="history-title">
+			<div class="history">
+				<h2 id="history-title" class="history__title">これまでの歩み</h2>
+				<ol class="history__list">
+					{
+						history.map((h) => (
+							<li class:list={["history__item", { "history__item--accent": h.accent }]}>
+								<span class="history__label">{h.item}</span>
+								<span>{h.detail}</span>
+							</li>
+						))
+					}
+				</ol>
+				<p class="history__note">
+					虐待対応や要保護児童対策地域協議会（地域で子どもを見守る関係機関のネットワーク）、学校との連携にも関わってきました。
+				</p>
+			</div>
+		</section>
+
+		<section class="frame next-wrap" aria-label="関連ページ">
+			<a href="/staff" class="next-card">
+				<h2 class="next-card__title">スタッフ紹介</h2>
+				<p>ご自宅に伺うのはどんな人か、職種ごとにご紹介します。</p>
+				<span class="next-card__link">スタッフ紹介を見る →</span>
+			</a>
+		</section>
+
+		<ContactBox note="※吸引や経管栄養などの医療的ケアには対応していません。ほかの相談先については、お電話でお問い合わせください。" />
+	</div>
+</Base>
+
+<style>
+	.greeting {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: var(--spacing-10);
+		margin-top: var(--spacing-12);
+	}
+
+	.greeting__photo {
+		flex: 0 1 320px;
+		width: 100%;
+		max-width: 320px;
+	}
+
+	.greeting__photo img,
+	.greeting__placeholder {
+		width: 100%;
+		aspect-ratio: 1;
+		border-radius: 24px;
+		object-fit: cover;
+	}
+
+	.greeting__placeholder {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: var(--spacing-2);
+		padding: var(--spacing-4);
+		background: #f3e6d6;
+		color: var(--color-text-secondary);
+		font-size: var(--font-size-sm);
+		text-align: center;
+	}
+
+	.greeting__body {
+		flex: 1 1 300px;
+		display: flex;
+		flex-direction: column;
+		gap: 1.125rem;
+		line-height: 1.95;
+	}
+
+	.greeting__sign {
+		text-align: right;
+		font-size: 0.9375rem;
+		line-height: 1.8;
+	}
+
+	.greeting__name {
+		font-family: var(--font-heading);
+		font-size: 1.375rem;
+		font-weight: 700;
+	}
+
+	@media (max-width: 720px) {
+		.greeting {
+			gap: var(--spacing-6);
+		}
+
+		.greeting__photo {
+			flex-basis: 100%;
+			max-width: 280px;
+			margin-inline: auto;
+		}
+	}
+
+	.history-wrap {
+		margin-top: clamp(3.5rem, 2.5rem + 4vw, 4.5rem);
+	}
+
+	.history {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-5);
+		padding: clamp(1.5rem, 1rem + 2vw, 2.25rem) clamp(1.25rem, 1rem + 1.5vw, 1.75rem);
+		border-radius: 28px;
+		background: #fff;
+		box-shadow: inset 0 0 0 1px var(--color-border);
+	}
+
+	.history__title {
+		font-size: clamp(1.5rem, 1.25rem + 1vw, 1.875rem);
+	}
+
+	.history__list {
+		display: flex;
+		flex-direction: column;
+		gap: 0.875rem;
+		padding: 0;
+		list-style: none;
+	}
+
+	.history__item {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1rem;
+		padding-left: 1rem;
+		border-left: 3px solid #f5b6bb;
+		line-height: 1.8;
+	}
+
+	.history__item--accent {
+		border-left-color: var(--rk-pink);
+	}
+
+	.history__label {
+		min-width: min(15rem, 100%);
+		font-weight: 700;
+	}
+
+	.history__note {
+		font-size: 0.9375rem;
+		line-height: 1.85;
+	}
+
+	.next-wrap {
+		margin-top: var(--spacing-12);
+	}
+
+	.next-card {
+		display: flex;
+		flex-direction: column;
+		gap: 0.375rem;
+		padding: 1.5rem 1.75rem;
+		border-radius: 20px;
+		background: var(--rk-green-soft);
+		color: var(--rk-ink);
+		text-decoration: none;
+	}
+
+	.next-card__title {
+		font-size: 1.1875rem;
+	}
+
+	.next-card p {
+		font-size: 0.9375rem;
+	}
+
+	.next-card__link {
+		font-weight: 700;
+		color: var(--rk-green);
+	}
+
+	.next-card:hover .next-card__link {
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+</style>

@@ -1,0 +1,34 @@
+---
+/**
+ * 文中の【要確認：○○】を、黄色の小さなラベルとして表示する。
+ * text に【要確認：…】が含まれていれば、その部分だけラベルになる。
+ * 公開前に社長が確認するための印。確認が済んだら文言から消す。
+ */
+interface Props {
+	text: string;
+}
+const parts = Astro.props.text.split(/(【要確認[：:][^】]*】)/).filter(Boolean);
+---
+
+{
+	parts.map((part) =>
+		/^【要確認/.test(part) ? <span class="tbd">{part}</span> : part,
+	)
+}
+
+<style>
+	.tbd {
+		display: inline-block;
+		margin-inline: 0.25em;
+		padding: 1px 8px;
+		border-radius: 6px;
+		background: #fcefc7;
+		/* 7.4:1 on the label */
+		color: #6b4e00;
+		font-size: 0.75rem;
+		font-weight: 700;
+		line-height: 1.6;
+		vertical-align: middle;
+		white-space: normal;
+	}
+</style>

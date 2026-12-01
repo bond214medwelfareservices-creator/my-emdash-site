@@ -1,0 +1,41 @@
+---
+/** 下層ページの見出し：英字の小見出し・見出し・リード文 */
+interface Props {
+	eyebrow: string;
+	title: string;
+	lead?: string;
+}
+const { eyebrow, title, lead } = Astro.props;
+---
+
+<header class="frame page-head">
+	<p class="page-head__eyebrow" lang="en">{eyebrow}</p>
+	<h1 class="page-head__title">{title}</h1>
+	{lead && <p class="page-head__lead">{lead}</p>}
+</header>
+
+<style>
+	.page-head {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-3);
+		padding-top: var(--spacing-10);
+	}
+
+	.page-head__eyebrow {
+		font-size: var(--font-size-sm);
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		/* Accent pink darkened for text contrast (4.9:1) */
+		color: #b4545c;
+	}
+
+	.page-head__title {
+		font-size: clamp(1.875rem, 1.5rem + 1.5vw, 2.25rem);
+		letter-spacing: 0.04em;
+	}
+
+	.page-head__lead {
+		color: var(--color-text-secondary);
+	}
+</style>

@@ -65,6 +65,100 @@
 					"searchable": true
 				}
 			]
+		},
+		{
+			"slug": "staff",
+			"label": "スタッフ",
+			"labelSingular": "スタッフ",
+			"description": "スタッフ紹介ページ（/staff）に表示するスタッフ。表示順の小さい順に並びます。",
+			"supports": [
+				"revisions"
+			],
+			"routable": false,
+			"fields": [
+				{
+					"slug": "title",
+					"label": "名前",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "kana",
+					"label": "ふりがな",
+					"type": "string"
+				},
+				{
+					"slug": "role",
+					"label": "職種・役職の表示（例：代表社員・看護師）",
+					"type": "string"
+				},
+				{
+					"slug": "profession",
+					"label": "職種",
+					"type": "select",
+					"validation": {
+						"options": [
+							"看護師",
+							"作業療法士"
+						]
+					}
+				},
+				{
+					"slug": "sort_order",
+					"label": "表示順（小さい順）",
+					"type": "integer"
+				},
+				{
+					"slug": "photo",
+					"label": "アイコン画像（写真または似顔絵・正方形）",
+					"type": "image"
+				},
+				{
+					"slug": "qualifications",
+					"label": "資格（1行に1つ）",
+					"type": "text"
+				},
+				{
+					"slug": "career",
+					"label": "経歴（1行に1つ）",
+					"type": "text"
+				},
+				{
+					"slug": "q1",
+					"label": "Q1 子どもと遊ぶとき、得意なことは？",
+					"type": "text"
+				},
+				{
+					"slug": "q2",
+					"label": "Q2 看護（作業療法）の仕事で、得意なことや力を入れていることは？",
+					"type": "text"
+				},
+				{
+					"slug": "q3",
+					"label": "Q3 関わるときに大事にしていることは？",
+					"type": "text"
+				},
+				{
+					"slug": "q4",
+					"label": "Q4 休みの日の過ごし方は？",
+					"type": "text"
+				},
+				{
+					"slug": "q5",
+					"label": "Q5 学生時代の部活は？",
+					"type": "text"
+				},
+				{
+					"slug": "q6",
+					"label": "Q6 最近ハマっていることは？",
+					"type": "text"
+				},
+				{
+					"slug": "q7",
+					"label": "Q7 好きな食べ物は？",
+					"type": "text"
+				}
+			]
 		}
 	],
 	"taxonomies": [

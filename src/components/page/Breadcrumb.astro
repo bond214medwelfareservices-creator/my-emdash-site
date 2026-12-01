@@ -1,0 +1,38 @@
+---
+/** パンくず：ホーム ＞ 現在のページ */
+interface Props {
+	current: string;
+}
+---
+
+<nav class="breadcrumb frame" aria-label="パンくず">
+	<ol>
+		<li><a href="/">ホーム</a></li>
+		<li aria-current="page">{Astro.props.current}</li>
+	</ol>
+</nav>
+
+<style>
+	.breadcrumb {
+		padding-top: var(--spacing-5);
+		font-size: var(--font-size-sm);
+		color: var(--color-text-secondary);
+	}
+
+	.breadcrumb ol {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25em 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.breadcrumb li + li::before {
+		content: "＞";
+		margin-inline: 0.75em;
+	}
+
+	.breadcrumb a {
+		color: inherit;
+	}
+</style>
