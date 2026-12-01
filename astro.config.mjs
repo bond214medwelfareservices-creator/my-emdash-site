@@ -30,14 +30,9 @@ export default defineConfig({
 			storage: r2({ binding: "MEDIA" }),
 		}),
 	],
+	// Japanese faces (Noto Sans JP / Zen Maru Gothic) are loaded from Google
+	// Fonts in Base.astro: their CJK unicode-range slices are served by Google.
 	fonts: [
-		{
-			provider: fontProviders.google(),
-			name: "Inter",
-			cssVariable: "--font-body",
-			weights: [400, 500, 600, 700],
-			fallbacks: ["Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", "sans-serif"],
-		},
 		{
 			provider: fontProviders.google(),
 			name: "JetBrains Mono",

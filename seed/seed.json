@@ -115,6 +115,22 @@
 				{
 					"slug": "creativity",
 					"label": "Creativity"
+				},
+				{
+					"slug": "matome",
+					"label": "まとめ"
+				},
+				{
+					"slug": "theme-kodomo",
+					"label": "テーマ：子どもに何が起きているのか"
+				},
+				{
+					"slug": "theme-houmon",
+					"label": "テーマ：訪問看護で何をするか"
+				},
+				{
+					"slug": "theme-riyou",
+					"label": "テーマ：利用の流れと費用"
 				}
 			]
 		}

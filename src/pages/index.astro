@@ -1,500 +1,1205 @@
 ---
 import { getEmDashCollection, getTermsForEntries } from "emdash";
 import Base from "../layouts/Base.astro";
-import PostCard from "../components/PostCard.astro";
+import Arrow from "../components/Arrow.astro";
+import { STATION } from "../utils/station";
 
-// Latest posts are listed near the top as "新着情報".
+/* ---------------------------------------------------------------------------
+ * ブログ・読みもの
+ *
+ * 新着記事：公開日の新しい順に3件。公開から14日間は「NEW」。
+ *
+ * まとめ記事と詳細記事の関係はタグで持たせる。
+ *   - テーマごとにタグを1つ作る（下の HUBS の themeTag）。
+ *   - まとめ記事と、その配下の詳細記事の両方にテーマのタグを付ける。
+ *   - まとめ記事にだけ、さらに「まとめ」タグ（HUB_TAG）を付ける。
+ * テーマ内に公開済みのまとめ記事がなければ、カードは「準備中」になる。
+ * まとめ記事より後に公開された詳細記事が14日以内にあれば「更新」の印が付く。
+ * ------------------------------------------------------------------------- */
 const NEWS_LIMIT = 3;
-// Posts published within this many days get a "NEW" badge.
-const NEW_BADGE_DAYS = 14;
+const BADGE_DAYS = 14;
+const HUB_TAG = "matome";
+const THEME_SCAN_LIMIT = 20;
 
-// Posts in this category are pinned to the home page as "コラム".
-// Create the category in the admin and assign it to the summary articles.
-const COLUMN_CATEGORY = "column";
-const COLUMN_LIMIT = 3;
+const HUBS = [
+	{
+		themeTag: "theme-kodomo",
+		title: "「うちの子、どうして？」と思ったときに ― 子どもに何が起きているのか",
+		body: "発達の特性や二次障害、家で荒れてしまうときなど、子どもに起きていることを知るための記事をまとめています。",
+	},
+	{
+		themeTag: "theme-houmon",
+		title: "訪問看護で何をするか（仮題）",
+		body: "1回の訪問の流れや、遊びを大切にする理由、学校との連携、ご家族への支援をまとめていきます。",
+	},
+	{
+		themeTag: "theme-riyou",
+		title: "利用の流れと費用（仮題）",
+		body: "相談から訪問開始まで、指示書のこと、費用と使える制度をまとめていきます。",
+	},
+];
 
-const [
-	{ entries: posts, cacheHint },
-	{ entries: columnEntries, cacheHint: columnCacheHint },
-] = await Promise.all([
+const [latest, ...themeResults] = await Promise.all([
 	getEmDashCollection("posts", {
 		orderBy: { published_at: "desc" },
 		limit: NEWS_LIMIT,
 	}),
-	getEmDashCollection("posts", {
-		where: { category: COLUMN_CATEGORY },
-		orderBy: { published_at: "desc" },
-		limit: COLUMN_LIMIT + 1,
-	}),
+	...HUBS.map((hub) =>
+		getEmDashCollection("posts", {
+			where: { tag: hub.themeTag },
+			orderBy: { published_at: "desc" },
+			limit: THEME_SCAN_LIMIT,
+		}),
+	),
 ]);
 
 if (Astro.cache?.enabled) {
-	Astro.cache.set(cacheHint);
-	Astro.cache.set(columnCacheHint);
+	Astro.cache.set(latest.cacheHint);
+	for (const r of themeResults) Astro.cache.set(r.cacheHint);
 }
 
-const columnPosts = columnEntries.slice(0, COLUMN_LIMIT);
-const hasMoreColumns = columnEntries.length > COLUMN_LIMIT;
+const themePostIds = themeResults.flatMap((r) => r.entries.map((p) => p.data.id));
+const [categoriesByEntry, tagsByEntry] = await Promise.all([
+	getTermsForEntries(
+		"posts",
+		latest.entries.map((p) => p.data.id),
+		"category",
+	),
+	getTermsForEntries("posts", [...new Set(themePostIds)], "tag"),
+]);
 
-const categoriesByEntry = await getTermsForEntries(
-	"posts",
-	posts.map((p) => p.data.id),
-	"category",
-);
+const now = Date.now();
+const isRecent = (date: Date | null | undefined) =>
+	!!date && now - date.getTime() < BADGE_DAYS * 24 * 60 * 60 * 1000;
 
-const formatNewsDate = (date: Date) =>
+const formatDate = (date: Date) =>
 	[
 		date.getFullYear(),
 		String(date.getMonth() + 1).padStart(2, "0"),
 		String(date.getDate()).padStart(2, "0"),
 	].join(".");
 
-const now = Date.now();
-const newsItems = posts.map((post) => {
+const newsItems = latest.entries.map((post) => {
 	const publishedAt = post.data.publishedAt ?? null;
 	return {
 		href: `/posts/${post.id}`,
 		title: post.data.title || "無題",
 		publishedAt,
-		isNew:
-			publishedAt !== null &&
-			now - publishedAt.getTime() < NEW_BADGE_DAYS * 24 * 60 * 60 * 1000,
-		isColumn: (categoriesByEntry.get(post.data.id) ?? []).some(
-			(t) => t.slug === COLUMN_CATEGORY,
-		),
+		isNew: isRecent(publishedAt),
+		category: (categoriesByEntry.get(post.data.id) ?? [])[0]?.label ?? null,
 	};
 });
 
-const STATION_NAME = "訪問看護ステーション りんく";
-const OPERATOR_NAME = "合同会社Bond";
+const hubCards = HUBS.map((hub, i) => {
+	const posts = themeResults[i]?.entries ?? [];
+	const isHub = (id: string) =>
+		(tagsByEntry.get(id) ?? []).some((t) => t.slug === HUB_TAG);
+	const hubPost = posts.find((p) => isHub(p.data.id));
+	const hubDate = hubPost?.data.publishedAt ?? null;
+	const newestDetail = posts.find((p) => !isHub(p.data.id));
+	const detailDate = newestDetail?.data.publishedAt ?? null;
+	const updated =
+		!!hubPost &&
+		isRecent(detailDate) &&
+		(!hubDate || !detailDate || detailDate > hubDate);
+	return {
+		...hub,
+		href: hubPost ? `/posts/${hubPost.id}` : null,
+		updated,
+	};
+});
 
-// Base appends the site title (set in the admin) after this.
-const pageTitle = "児童精神訪問看護";
+/* ---------------------------------------------------------------------------
+ * まだ作っていないページ。公開したら URL を差し替える（null は「準備中」表示）。
+ * ------------------------------------------------------------------------- */
+const LINKS = {
+	greeting: "/pages/greeting", // 代表あいさつ（仮リンク）
+	staff: "/pages/staff", // スタッフ紹介（仮リンク）
+	guide: "/pages/guide", // ご利用案内（仮リンク）
+	shijisho: null as string | null, // 記事「指示書ってなに？」（未公開）
+	recruit: "/recruit",
+};
+
+/* 訪問エリアの地図。画像を public/images/ に置いたらパスを入れる。 */
+type MapImage = { src: string; width: number; height: number };
+const AREA_MAP = null as MapImage | null;
+const AREA_MAP_ALT =
+	"訪問エリアのイラスト地図。西に青梅市、その南に日の出町、中央に羽村市（りんく）、その北に瑞穂町、南に福生市。多摩川が青梅市から福生市へ流れている";
+
+/* ---------------------------------------------------------------------------
+ * 文言
+ * ------------------------------------------------------------------------- */
+const pageTitle = `${STATION.name}｜羽村市の児童精神の訪問看護`;
 const pageDescription =
-	"こころの不調や発達の特性がある子どもとご家族のもとへ、精神科の経験をもつ看護師がご自宅にうかがいます。";
+	"東京都羽村市の訪問看護ステーションりんくです。不安や気分の波、学校に行きづらいなど、こころに悩みを抱える子ども・若者とご家族を支えます。訪問エリアは青梅市・羽村市・日の出町・福生市・瑞穂町です。";
 
-const concerns = [
-	"学校や園に行きづらい日が続いている",
-	"気持ちの波が大きく、家族も対応に迷う",
-	"発達の特性（ASD・ADHD など）との付き合い方を知りたい",
-	"昼夜逆転など、生活リズムが崩れている",
-	"お薬をきちんと続けられるか心配",
-	"退院後の家での生活が不安",
+const heroPoints = [
+	{
+		tone: "pink",
+		title: "お子さんの気持ちに寄り添う",
+		body: "不安やイライラ、気分の波など、お子さんのつらい気持ちに寄り添い、安心できる関わりを大切にします。",
+	},
+	{
+		tone: "green",
+		title: "ご家族をサポート",
+		body: "子育ての悩みや関わり方の工夫など、ご家族のお気持ちに寄り添いながら、一緒に考えていきます。",
+	},
+	{
+		tone: "blue",
+		title: "その子らしい暮らしを支える",
+		body: "学校や地域とのつながりも大切にしながら、お子さんがその子らしく、安心して過ごせる毎日を目指します。",
+	},
 ];
 
-const services = [
+const entrances = [
 	{
-		title: "生活リズムと日常生活の支援",
-		body: "睡眠・食事・身のまわりのことなど、その子のペースに合わせて一緒に整えていきます。",
+		tone: "pink",
+		who: "ご家族・ご本人の方",
+		title: "利用について相談したい",
+		body: "どんなときに頼れるのか、訪問で何をするのか、費用や始め方をご案内します。",
+		cta: "ご利用の流れを見る",
+		href: "#flow",
 	},
 	{
-		title: "気持ちの整理とコミュニケーション",
-		body: "話を聴き、気持ちを言葉にする手伝いをします。人との関わり方の練習にも寄り添います。",
+		tone: "green",
+		who: "医療・教育・福祉の関係機関の方",
+		title: "お子さんを紹介・相談したい",
+		body: "支援の対象、相談の入口、連携の方法をまとめています。",
+		cta: "関係機関の方へ",
+		href: "#partners",
+	},
+];
+
+const values = [
+	{ word: "愛", body: "その子を知ろうとする" },
+	{ word: "感動", body: "小さな変化を分かち合う" },
+	{ word: "成長", body: "関わり方を見直し続ける" },
+];
+
+const concerns = [
+	"学校に行きづらい日が続いている",
+	"不安やイライラ、気分の波が大きい",
+	"家での関わり方に迷っている",
+	"生活リズムが整いにくい",
+	"通院や服薬のことを相談したい",
+	"家族だけで抱えていて、話せる人がいない",
+];
+
+const principles = [
+	{
+		title: "遊びを通して、その子を知る",
+		body: "一対一で、子どもが主役になれる時間をつくります。好きなことや得意なことから、その子らしさを知っていきます。",
 	},
 	{
-		title: "症状の観察と服薬の支援",
-		body: "体調やこころの変化を見守り、お薬の飲み方や副作用の心配を主治医と共有します。",
+		title: "行動の背景を一緒に考える",
+		body: "「本人も家族も、きっとうまくやりたいはず」。そう考えて、困りごとの奥にある理由を一緒に探します。",
 	},
 	{
-		title: "ご家族へのサポート",
-		body: "子育ての悩みや関わり方の相談をお受けします。ご家族が抱え込まないことも大切な支援です。",
+		title: "ご家族がひとりで抱えないように",
+		body: "保護者の方の疲れや迷いにも目を向けます。子育ての悩みを、安心して話せる場でありたいと考えています。",
 	},
 	{
-		title: "学校・医療・福祉との連携",
-		body: "主治医、学校、相談支援専門員などと情報を共有し、子どもを囲むチームをつなぎます。",
-	},
-	{
-		title: "危機時の相談と再発予防",
-		body: "調子を崩すサインを一緒に把握し、早めに対応できるよう備えます。",
+		title: "学校や地域とつながる",
+		body: "必要に応じて、医療機関や学校、相談機関と連携します。次の一歩は、その子のペースで考えます。",
 	},
 ];
 
 const steps = [
 	{
 		title: "ご相談",
-		body: "ご家族、主治医、学校、相談支援専門員など、どなたからのご相談もお受けします。",
+		body: "お電話やフォームでお気軽にどうぞ。まずはお話をうかがいます。",
 	},
 	{
 		title: "主治医の指示書",
-		body: "訪問看護の利用には、主治医が発行する「精神科訪問看護指示書」が必要です。",
+		body: "訪問看護を始めるには、主治医が書く「訪問看護指示書」が必要です。始めたい方は、まずは一度お電話でご相談ください。",
+		more: { label: "詳しくは『指示書ってなに？』", href: LINKS.shijisho },
 	},
 	{
-		title: "面談・契約",
-		body: "ご自宅でお子さんとご家族にお会いし、困りごとや目標をうかがって看護計画を立てます。",
+		title: "ご契約・計画",
+		body: "ご本人とご家族の思いをうかがい、訪問の内容を一緒に決めます。",
 	},
 	{
 		title: "訪問開始",
-		body: "決まった曜日・時間にうかがいます。状況に合わせて内容や頻度を見直していきます。",
+		body: "ご自宅にうかがいます。様子を見ながら、内容は随時見直します。",
 	},
 ];
+
+const INSTAGRAM_TILES = 6;
+
+/* 構造化データ（JSON-LD） */
+const jsonLd = {
+	"@context": "https://schema.org",
+	"@type": "MedicalBusiness",
+	"@id": new URL("/#organization", Astro.url).href,
+	name: STATION.name,
+	description: pageDescription,
+	url: new URL("/", Astro.url).href,
+	telephone: STATION.tel,
+	image: new URL("/images/top-hero.webp", Astro.url).href,
+	address: {
+		"@type": "PostalAddress",
+		postalCode: STATION.postalCode,
+		addressCountry: "JP",
+		addressRegion: STATION.region,
+		addressLocality: STATION.locality,
+		streetAddress: STATION.streetAddress,
+	},
+	openingHoursSpecification: [
+		{
+			"@type": "OpeningHoursSpecification",
+			dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+			opens: STATION.opens,
+			closes: STATION.closes,
+		},
+	],
+	areaServed: STATION.areas.map((name) => ({
+		"@type": "City",
+		name: `東京都${name}`,
+	})),
+	parentOrganization: {
+		"@type": "Organization",
+		name: STATION.operator,
+	},
+	sameAs: [STATION.instagram.url],
+};
 ---
 
 <Base title={pageTitle} description={pageDescription}>
-	<div class="band hero">
-		<div class="frame">
-			<img
-				class="hero__image"
-				src="/images/top-hero.webp"
-				width="1536"
-				height="1024"
-				fetchpriority="high"
-				decoding="async"
-				alt="訪問看護ステーション りんく　児童精神の訪問看護。お子さんの「こころ」の育ちや日々の暮らしに寄り添い、ご家族と一緒に歩みます。看護師がご自宅でお子さんとお母さんに話しかけているイラスト。お子さんの気持ちに寄り添う、ご家族をサポート、その子らしい暮らしを支える。"
-			/>
-		</div>
-	</div>
+	<script
+		slot="head"
+		type="application/ld+json"
+		set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")}
+	/>
 
-	<header class="band intro">
-		<div class="frame">
-			<p class="eyebrow">児童精神訪問看護</p>
-			<h1 class="intro__title home-title">
-				子どもとご家族の毎日に、<br />看護師がうかがいます。
-			</h1>
-			<p class="intro__lead">
-				こころの不調や発達の特性がある子どもとご家族のもとへ、精神科の経験をもつ看護師がご自宅に訪問します。慣れた場所で、その子のペースを大切にしながら、暮らしと気持ちを一緒に整えていきます。
-			</p>
-			<div class="home-actions">
-				<a href="#contact" class="btn">ご相談・お問い合わせ</a>
-				<a href="#flow" class="btn btn--ghost">ご利用の流れ</a>
+	<div class="home">
+		{/* 2. トップ画 */}
+		<section class="hero" aria-labelledby="hero-title">
+			<div class="hero__text">
+				<h1 id="hero-title" class="hero__title">
+					<span class="hero__badge">児童精神の</span><span class="hero__main"
+						>訪問看護</span
+					><span class="sr-only"
+						>　お子さんの「こころ」の育ちや日々の暮らしに寄り添い、ご家族と一緒に歩みます｜訪問看護ステーション
+						りんく（東京都羽村市）</span
+					>
+				</h1>
+				<p class="hero__lead" aria-hidden="true">
+					お子さんの「こころ」の育ちや<br />日々の暮らしに寄り添い、<br
+					/>ご家族と一緒に歩みます
+				</p>
 			</div>
-		</div>
-	</header>
+			<picture class="hero__picture">
+				<source
+					media="(max-width: 720px)"
+					srcset="/images/top-hero-illust.webp"
+					width="896"
+					height="698"
+				/>
+				<img
+					class="hero__image"
+					src="/images/top-hero.webp"
+					width="1536"
+					height="1024"
+					fetchpriority="high"
+					decoding="async"
+					alt="看護師がご自宅で、お子さんとお母さんに笑顔で話しかけているイラスト"
+				/>
+			</picture>
+			<ul class="hero__points">
+				{
+					heroPoints.map((p) => (
+						<li class:list={["hero-point", `tone-${p.tone}`]}>
+							<h2 class="hero-point__title">{p.title}</h2>
+							<p class="hero-point__body">{p.body}</p>
+						</li>
+					))
+				}
+			</ul>
+		</section>
 
-	{
-		newsItems.length > 0 && (
-			<section class="band news" aria-labelledby="news">
-				<div class="frame news__inner">
-					<h2 id="news" class="news__title">新着情報</h2>
-					<ul class="news__list">
-						{newsItems.map((item) => (
-							<li>
-								<a href={item.href} class="news__item">
-									{item.publishedAt && (
-										<time
-											class="news__date"
-											datetime={item.publishedAt.toISOString()}
-										>
-											{formatNewsDate(item.publishedAt)}
-										</time>
-									)}
-									<span class="news__labels">
-										{item.isNew && <span class="news__new">NEW</span>}
-										{item.isColumn && (
-											<span class="news__category">コラム</span>
-										)}
-									</span>
-									<span class="news__headline">{item.title}</span>
+		{/* 3. 相談の入口 */}
+		<section class="section" aria-label="ご相談の入口">
+			<div class="frame">
+				<ul class="grid grid--2">
+					{
+						entrances.map((e) => (
+							<li class:list={["card", "entrance", `tone-${e.tone}`]}>
+								<p class="entrance__who">{e.who}</p>
+								<h2 class="entrance__title">{e.title}</h2>
+								<p class="card__body">{e.body}</p>
+								<a href={e.href} class="text-link entrance__cta">
+									{e.cta} <Arrow />
 								</a>
 							</li>
-						))}
-					</ul>
-					<a href="/posts" class="arrow-link news__more">
-						一覧を見る
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.75"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path d="M5 12h14" />
-							<path d="m12 5 7 7-7 7" />
-						</svg>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		{/* 4. りんくについて */}
+		<section class="section" id="about" aria-labelledby="about-title">
+			<div class="frame">
+				<h2 id="about-title" class="section-title">りんくについて</h2>
+				<div class="about">
+					<div class="about__text">
+						<p>
+							りんくは、東京都羽村市にある訪問看護ステーションです。2024年9月に開設し、児童精神・青年精神の分野に力を入れて、子ども・若者とそのご家族を支えています。
+						</p>
+						<p>
+							学校で一日を過ごすだけで、たくさんの力を使っている子がいます。訪問では、その子が好きなことを選び、自分のペースで過ごせる時間を大切にしています。
+						</p>
+						<p>精神科での経験がある看護師と、作業療法士が在籍しています。</p>
+						<div class="actions">
+							<a href={LINKS.greeting} class="btn btn--ghost">
+								代表あいさつを読む <Arrow />
+							</a>
+							<a href={LINKS.staff} class="btn btn--ghost">
+								スタッフ紹介を見る <Arrow />
+							</a>
+						</div>
+					</div>
+					<div class="card philosophy">
+						<h3 class="philosophy__title">
+							すべての子どもが、愛され、挑戦し、<wbr />未来に希望を持てる社会へ
+						</h3>
+						<p>
+							企業理念は「未来につなげるお仕事。」。使命は「子どもたちの成長を支え、社会につなげる。」です。
+						</p>
+						<p>
+							支援の土台は「確かな技術とていねいさ」。合言葉は「愛・感動・成長」です。
+						</p>
+						<ul class="values">
+							{
+								values.map((v) => (
+									<li class="value">
+										<span class="value__word">{v.word}</span>
+										<span class="value__body">{v.body}</span>
+									</li>
+								))
+							}
+						</ul>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		{/* 5. こんなときにご相談ください */}
+		<section class="section section--tint" id="support" aria-labelledby="concerns-title">
+			<div class="frame">
+				<h2 id="concerns-title" class="section-title">こんなときにご相談ください</h2>
+				<ul class="tags">
+					{concerns.map((text) => <li class="tag">{text}</li>)}
+				</ul>
+				<p class="note">
+					対象は学童期（小学生）以降のお子さん・若者で、年齢の上限はありません。
+				</p>
+				<p class="note note--small">
+					※
+					吸引や経管栄養などの医療的ケアが必要なお子さんや、小児科領域のご相談には、基本的に対応していません。その場合は、主治医やお住まいの市町村の相談窓口などにご相談ください。
+				</p>
+			</div>
+		</section>
+
+		{/* 6. 訪問で大切にしていること */}
+		<section class="section" aria-labelledby="principles-title">
+			<div class="frame">
+				<h2 id="principles-title" class="section-title">訪問で大切にしていること</h2>
+				<ul class="grid grid--4">
+					{
+						principles.map((p, i) => (
+							<li class="card principle">
+								<span class="principle__num" aria-hidden="true">
+									{String(i + 1).padStart(2, "0")}
+								</span>
+								<h3 class="card__title">{p.title}</h3>
+								<p class="card__body">{p.body}</p>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		{/* 7. ご利用までの流れと費用 */}
+		<section class="section" id="flow" aria-labelledby="flow-title">
+			<div class="frame">
+				<h2 id="flow-title" class="section-title">ご利用までの流れと費用</h2>
+				<ol class="grid grid--4 steps">
+					{
+						steps.map((s, i) => (
+							<li class="card step">
+								<span class="step__num">{i + 1}</span>
+								<h3 class="card__title">{s.title}</h3>
+								<p class="card__body">{s.body}</p>
+								{s.more &&
+									(s.more.href ? (
+										<a href={s.more.href} class="text-link step__more">
+											{s.more.label} <Arrow />
+										</a>
+									) : (
+										<p class="step__more step__more--pending">
+											{s.more.label}
+											<span class="pending">準備中</span>
+										</p>
+									))}
+							</li>
+						))
+					}
+				</ol>
+				<div class="card cost">
+					<h3 class="card__title">費用について</h3>
+					<p>
+						医療保険が使えます。東京都にお住まいの方は、高校生年代（18歳になった後の3月31日）まで医療費の助成があり、訪問看護の自己負担は原則ありません。詳しくはお住まいの市町村にご確認ください。
+					</p>
+					<p>19歳以上の方などは、自己負担が発生する場合があります。</p>
+					<a href={LINKS.guide} class="text-link">
+						詳しくは『ご利用案内』へ <Arrow />
 					</a>
 				</div>
-			</section>
-		)
-	}
-
-	<section class="band section" aria-labelledby="concerns">
-		<div class="frame">
-			<div class="section-head">
-				<h2 id="concerns" class="section-head__title">
-					こんなことでお困りではありませんか
-				</h2>
 			</div>
-			<ul class="concern-list">
-				{concerns.map((text) => <li>{text}</li>)}
-			</ul>
-			<p class="note">
-				小学生から高校生くらいまでのお子さんと、そのご家族を主な対象としています。診断の有無や年齢についても、まずはお気軽にご相談ください。
-			</p>
-		</div>
-	</section>
+		</section>
 
-	<section class="band section" aria-labelledby="services">
-		<div class="frame">
-			<div class="section-head">
-				<h2 id="services" class="section-head__title">訪問看護でできること</h2>
-			</div>
-			<ul class="post-grid info-grid">
-				{
-					services.map((s) => (
-						<li class="info-card">
-							<h3 class="info-card__title">{s.title}</h3>
-							<p class="info-card__body">{s.body}</p>
-						</li>
-					))
-				}
-			</ul>
-		</div>
-	</section>
-
-	<section class="band section" aria-labelledby="flow-title" id="flow">
-		<div class="frame">
-			<div class="section-head">
-				<h2 id="flow-title" class="section-head__title">ご利用の流れ</h2>
-			</div>
-			<ol class="steps">
-				{
-					steps.map((s, i) => (
-						<li class="step">
-							<span class="eyebrow">Step {i + 1}</span>
-							<h3 class="info-card__title">{s.title}</h3>
-							<p class="info-card__body">{s.body}</p>
-						</li>
-					))
-				}
-			</ol>
-		</div>
-	</section>
-
-	<section class="band section" aria-labelledby="cost">
-		<div class="frame cost">
-			<h2 id="cost" class="section-head__title">費用について</h2>
-			<p>
-				精神科訪問看護は医療保険が適用されます。自立支援医療（精神通院医療）や、お住まいの自治体の子ども医療費助成の対象になる場合は、自己負担が軽くなることがあります。くわしくはお問い合わせください。
-			</p>
-		</div>
-	</section>
-
-	{
-		columnPosts.length > 0 && (
-			<section class="band section" aria-labelledby="columns">
-				<div class="frame">
-					<div class="section-head">
-						<div>
-							<p class="eyebrow">Column</p>
-							<h2 id="columns" class="section-head__title column-title">
-								コラム・まとめ記事
-							</h2>
-						</div>
-						{hasMoreColumns && (
-							<a href={`/category/${COLUMN_CATEGORY}`} class="arrow-link">
-								コラム一覧
-								<svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="1.75"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									aria-hidden="true"
-								>
-									<path d="M5 12h14" />
-									<path d="m12 5 7 7-7 7" />
-								</svg>
-							</a>
-						)}
+		{/* 8. 訪問エリア */}
+		<section class="section section--tint" id="area" aria-labelledby="area-title">
+			<div class="frame">
+				<h2 id="area-title" class="section-title">訪問エリア</h2>
+				<div class="area">
+					<div class="area__map">
+						{
+							AREA_MAP ? (
+								<img
+									src={AREA_MAP.src}
+									width={AREA_MAP.width}
+									height={AREA_MAP.height}
+									alt={AREA_MAP_ALT}
+									loading="lazy"
+									decoding="async"
+								/>
+							) : (
+								<div class="area__placeholder" role="img" aria-label={AREA_MAP_ALT}>
+									<span aria-hidden="true">地図画像（差し替え予定）</span>
+								</div>
+							)
+						}
 					</div>
-					<p class="note column-lead">
-						お子さんのこころや暮らしについて、よくあるご相談をテーマごとにまとめています。
-					</p>
-					<div class="post-grid column-grid">
-						{columnPosts.map((post) => (
-							<PostCard post={post} variant="card" headingLevel={3} />
-						))}
+					<div class="area__text">
+						<p>りんくのある羽村市と、その周辺の市町を訪問しています。</p>
+						<ul class="tags tags--area">
+							{STATION.areas.map((name) => <li class="tag tag--blue">{name}</li>)}
+						</ul>
+						<p class="note note--small">
+							※ 地図は位置関係のイメージです。実際の市町の形や境界とは異なります。
+						</p>
 					</div>
 				</div>
-			</section>
-		)
-	}
-
-	<section class="band section" aria-labelledby="contact-title" id="contact">
-		<div class="frame">
-			<div class="contact-card">
-				<p class="eyebrow">Contact</p>
-				<h2 id="contact-title" class="contact-card__title">
-					まずは、お話を聞かせてください。
-				</h2>
-				<p class="contact-card__body">
-					ご利用前のご相談や見学のご希望など、どんなことでもお気軽にご連絡ください。
-				</p>
-				<dl class="contact-list">
-					<div>
-						<dt>事業所名</dt>
-						<dd>{STATION_NAME}</dd>
-					</div>
-					<div>
-						<dt>運営法人</dt>
-						<dd>{OPERATOR_NAME}</dd>
-					</div>
-					<div>
-						<dt>電話</dt>
-						<dd>【電話番号を記入】</dd>
-					</div>
-					<div>
-						<dt>受付時間</dt>
-						<dd>【受付時間を記入】</dd>
-					</div>
-					<div>
-						<dt>訪問エリア</dt>
-						<dd>【訪問エリアを記入】</dd>
-					</div>
-				</dl>
 			</div>
+		</section>
+
+		{/* 9. ブログ・読みもの */}
+		<section class="section" id="blog" aria-labelledby="blog-title">
+			<div class="frame">
+				<div class="section-head">
+					<h2 id="blog-title" class="section-title">ブログ・読みもの</h2>
+					<a href="/posts" class="text-link">記事一覧を見る <Arrow /></a>
+				</div>
+
+				{
+					newsItems.length > 0 && (
+						<div class="card news">
+							<h3 class="news__title">新着記事</h3>
+							<ul class="news__list">
+								{newsItems.map((item) => (
+									<li>
+										<a href={item.href} class="news__item">
+											{item.publishedAt && (
+												<time
+													class="news__date"
+													datetime={item.publishedAt.toISOString()}
+												>
+													{formatDate(item.publishedAt)}
+												</time>
+											)}
+											{(item.isNew || item.category) && (
+												<span class="news__labels">
+													{item.isNew && <span class="badge badge--new">NEW</span>}
+													{item.category && (
+														<span class="badge badge--outline">{item.category}</span>
+													)}
+												</span>
+											)}
+											<span class="news__headline">{item.title}</span>
+										</a>
+									</li>
+								))}
+							</ul>
+						</div>
+					)
+				}
+
+				<p class="lead">気になるテーマのまとめ記事から、くわしい記事へ進めます。</p>
+				<ul class="grid grid--3">
+					{
+						hubCards.map((hub) => (
+							<li class:list={["card", "hub", { "hub--pending": !hub.href }]}>
+								{hub.updated && <span class="badge badge--new hub__badge">更新</span>}
+								<h3 class="card__title">{hub.title}</h3>
+								<p class="card__body">{hub.body}</p>
+								{hub.href ? (
+									<a href={hub.href} class="text-link hub__cta">
+										まとめを読む <Arrow />
+									</a>
+								) : (
+									<p class="hub__cta">
+										<span class="pending">準備中</span>
+									</p>
+								)}
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		{/* 10. Instagram */}
+		<section class="section" id="instagram" aria-labelledby="instagram-title">
+			<div class="frame">
+				<div class="section-head">
+					<div>
+						<h2 id="instagram-title" class="section-title">りんくの日々</h2>
+						<p class="section-sub">
+							Instagram <a href={STATION.instagram.url} target="_blank" rel="noopener noreferrer"
+								>{STATION.instagram.handle}</a
+							>
+						</p>
+					</div>
+				</div>
+				<p class="lead">訪問の合間の様子や、お知らせを発信しています。</p>
+				{/* 最新6件の表示枠。API連携が決まったら中身を差し込む。 */}
+				<ul class="insta-grid" aria-hidden="true">
+					{
+						Array.from({ length: INSTAGRAM_TILES }, () => (
+							<li class="insta-tile" />
+						))
+					}
+				</ul>
+				<div class="actions actions--center">
+					<a
+						href={STATION.instagram.url}
+						class="btn"
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						Instagramを見る <Arrow />
+					</a>
+				</div>
+			</div>
+		</section>
+
+		{/* 11. 関係機関の方へ */}
+		<section class="section" id="partners" aria-labelledby="partners-title">
+			<div class="frame">
+				<div class="partners">
+					<h2 id="partners-title" class="section-title">関係機関の方へ</h2>
+					<p>
+						医療機関、学校・教育委員会、子ども家庭支援センター、児童相談所、相談支援事業所、児童養護施設など、社会的養護に関わる機関とも連携しています。
+					</p>
+					<dl class="partners__list">
+						<div>
+							<dt>支援の対象</dt>
+							<dd>
+								本人の生きづらさや、ご家族の育てにくさを支援の中心にしています。たとえば、不安や気分の波、学校への行きづらさ、発達の特性による困りごとなどです。主治医のもとで受診しているお子さん・若者（学童期以降）と、そのご家族が対象です。
+							</dd>
+						</div>
+						<div>
+							<dt>ご相談の際に</dt>
+							<dd>
+								主な困りごと、受診状況、ご家族の状況、関わっている機関をお知らせいただくとスムーズです。
+							</dd>
+						</div>
+						<div>
+							<dt>相談の入口</dt>
+							<dd>
+								まずはお電話でご連絡ください。
+								<a href={`tel:${STATION.telHref}`} class="partners__tel">{STATION.tel}</a>
+								<span class="partners__hours">（平日 9:00〜18:00）</span>
+							</dd>
+						</div>
+					</dl>
+				</div>
+			</div>
+		</section>
+
+		{/* 12. 採用の小さな入口 */}
+		<div class="frame">
+			<p class="recruit">
+				<span>一緒に働く仲間を募集しています</span>
+				<a href={LINKS.recruit} class="text-link">採用情報を見る <Arrow /></a>
+			</p>
 		</div>
-	</section>
+	</div>
 </Base>
 
 <style>
-	.hero {
-		padding-block: var(--spacing-6);
+	/* ---- 共通 ---- */
+	.home {
+		--section-gap: clamp(3.5rem, 2.5rem + 4vw, 6rem);
+	}
+
+	.section {
+		padding-block: var(--section-gap) 0;
+	}
+
+	.section--tint {
+		margin-top: var(--section-gap);
+		padding-block: var(--section-gap);
+		background: #f5eee4;
+	}
+
+	.section--tint + .section {
+		padding-top: var(--section-gap);
+	}
+
+	.section-title {
+		position: relative;
+		margin-bottom: var(--spacing-8);
+		padding-bottom: var(--spacing-3);
+		font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+		line-height: 1.4;
+	}
+
+	.section-title::after {
+		content: "";
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		width: 2.5rem;
+		height: 4px;
+		border-radius: 4px;
+		background: var(--rk-pink);
+	}
+
+	.section-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--spacing-2) var(--spacing-6);
+	}
+
+	.section-head .text-link {
+		margin-top: var(--spacing-2);
+	}
+
+	.section-head .section-title {
+		margin-bottom: var(--spacing-4);
+	}
+
+	.section-sub {
+		margin-top: calc(-1 * var(--spacing-2));
+		margin-bottom: var(--spacing-4);
+		font-size: var(--font-size-sm);
+		color: var(--color-text-secondary);
+	}
+
+	.section-sub a {
+		color: inherit;
+	}
+
+	.lead {
+		margin-bottom: var(--spacing-6);
+		color: var(--color-text-secondary);
+	}
+
+	.grid {
+		display: grid;
+		gap: var(--spacing-5);
+		list-style: none;
+		padding: 0;
+	}
+
+	.grid--2 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.grid--3 {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.grid--4 {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+
+	@media (max-width: 1000px) {
+		.grid--4 {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 720px) {
+		.grid--2,
+		.grid--3,
+		.grid--4 {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	.card {
+		position: relative;
+		padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+		border-radius: var(--radius-xl);
+		background: var(--color-surface);
+		box-shadow:
+			inset 0 0 0 1px var(--color-border),
+			var(--shadow-sm);
+	}
+
+	.card__title {
+		font-size: var(--font-size-lg);
+		line-height: 1.5;
+	}
+
+	.card__body {
+		margin-top: var(--spacing-2);
+		color: var(--color-text-secondary);
+		line-height: 1.85;
+	}
+
+	.text-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35em;
+		font-weight: 700;
+		color: var(--rk-ink);
+		text-decoration: underline;
+		text-decoration-color: var(--rk-pink);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 5px;
+	}
+
+	.text-link:hover {
+		color: var(--color-brand-hover);
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--spacing-3);
+		margin-top: var(--spacing-6);
+	}
+
+	.actions--center {
+		justify-content: center;
+	}
+
+	.actions .btn {
+		gap: 0.4em;
+	}
+
+	.note {
+		margin-top: var(--spacing-6);
+		line-height: 1.85;
+	}
+
+	.note--small {
+		margin-top: var(--spacing-3);
+		font-size: var(--font-size-sm);
+		color: var(--color-text-secondary);
+	}
+
+	.badge {
+		display: inline-block;
+		padding: 0 10px;
+		border-radius: var(--radius-full);
+		font-size: var(--font-size-xs);
+		font-weight: 700;
+		line-height: 1.5rem;
+		letter-spacing: 0.04em;
+		white-space: nowrap;
+	}
+
+	.badge--new {
+		background: var(--rk-pink);
+		color: #fff;
+	}
+
+	.badge--outline {
+		box-shadow: inset 0 0 0 1px var(--color-border-strong);
+		color: var(--color-text-secondary);
+		font-weight: 500;
+	}
+
+	.pending {
+		display: inline-block;
+		padding: 0 10px;
+		border-radius: var(--radius-full);
+		background: var(--color-fill);
+		color: var(--color-muted);
+		font-size: var(--font-size-xs);
+		font-weight: 700;
+		line-height: 1.5rem;
+	}
+
+	.tone-pink {
+		--tone-bg: var(--rk-pink-soft);
+		--tone-ink: #a8434e;
+	}
+
+	.tone-green {
+		--tone-bg: var(--rk-green-soft);
+		--tone-ink: var(--rk-green);
+	}
+
+	.tone-blue {
+		--tone-bg: var(--rk-blue-soft);
+		--tone-ink: var(--rk-blue);
+	}
+
+	/* ---- 2. トップ画 ---- */
+	.hero__text,
+	.hero__points {
+		/* Text version of the hero image, for phones. On wider screens the
+		   image carries the words and these stay available to screen readers. */
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	.hero__image {
 		display: block;
 		width: 100%;
 		height: auto;
-		border-radius: var(--radius-xl);
-		box-shadow:
-			0 0 0 1px var(--color-border),
-			var(--shadow-card);
 	}
 
 	@media (max-width: 720px) {
 		.hero {
-			padding-block: var(--spacing-4);
+			padding-top: var(--spacing-8);
 		}
 
-		.hero__image {
-			border-radius: var(--radius-lg);
+		.hero__text,
+		.hero__points {
+			position: static;
+			width: auto;
+			height: auto;
+			margin: 0;
+			overflow: visible;
+			clip-path: none;
+			white-space: normal;
+		}
+
+		.hero__text {
+			padding-inline: var(--frame-padding);
+			margin-inline: var(--frame-margin);
+			text-align: center;
+		}
+
+		.hero__title {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: var(--spacing-2);
+			line-height: 1.2;
+		}
+
+		.hero__badge {
+			padding: 0.3em 1.1em;
+			border-radius: var(--radius-full);
+			background: var(--rk-pink);
+			color: #fff;
+			font-size: 1.25rem;
+			letter-spacing: 0.08em;
+		}
+
+		.hero__main {
+			font-size: clamp(2.75rem, 13vw, 3.5rem);
+			letter-spacing: 0.1em;
+		}
+
+		.hero__lead {
+			margin-top: var(--spacing-5);
+			font-family: var(--font-heading);
+			font-size: 1.0625rem;
+			font-weight: 500;
+			line-height: 1.9;
+		}
+
+		.hero__picture {
+			display: block;
+			margin-top: var(--spacing-6);
+		}
+
+		.hero__points {
+			display: grid;
+			gap: var(--spacing-3);
+			margin: var(--spacing-6) calc(var(--frame-margin) + var(--frame-padding)) 0;
+			padding: 0;
+			list-style: none;
 		}
 	}
 
-	/* Japanese lines are roughly twice as wide per character as "0", so the
-	   default 22ch measure would wrap the title after ~11 characters. */
-	.home-title {
-		max-width: none;
-		font-size: clamp(1.625rem, 1.1rem + 2.5vw, 3rem);
-		line-height: 1.3;
+	.hero-point {
+		padding: var(--spacing-5);
+		border-radius: var(--radius-lg);
+		background: var(--tone-bg);
 	}
 
-	.home-actions {
+	.hero-point__title {
+		font-size: 1.125rem;
+		color: var(--tone-ink);
+	}
+
+	.hero-point__body {
+		margin-top: var(--spacing-2);
+		font-size: var(--font-size-sm);
+		line-height: 1.85;
+	}
+
+	/* ---- 3. 相談の入口 ---- */
+	.entrance {
+		display: flex;
+		flex-direction: column;
+		background: var(--tone-bg);
+		box-shadow: none;
+	}
+
+	.entrance__who {
+		align-self: flex-start;
+		padding: 2px 12px;
+		border-radius: var(--radius-full);
+		background: #fff;
+		color: var(--tone-ink);
+		font-size: var(--font-size-sm);
+		font-weight: 700;
+	}
+
+	.entrance__title {
+		margin-top: var(--spacing-3);
+		font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+		line-height: 1.4;
+	}
+
+	.entrance__cta {
+		margin-top: auto;
+		padding-top: var(--spacing-5);
+	}
+
+	/* ---- 4. りんくについて ---- */
+	.about {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--spacing-10);
+		align-items: start;
+	}
+
+	.about__text p + p {
+		margin-top: var(--spacing-4);
+	}
+
+	.philosophy {
+		background: var(--rk-pink-soft);
+		box-shadow: none;
+	}
+
+	.philosophy__title {
+		font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+		line-height: 1.6;
+		color: #8f3a44;
+		word-break: keep-all;
+		overflow-wrap: anywhere;
+	}
+
+	.philosophy p {
+		margin-top: var(--spacing-3);
+		font-size: var(--font-size-sm);
+		line-height: 1.9;
+	}
+
+	.values {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--spacing-2);
+		margin-top: var(--spacing-5);
+		padding: 0;
+		list-style: none;
+	}
+
+	.value {
+		display: grid;
+		justify-items: center;
+		gap: 2px;
+		padding: var(--spacing-3) var(--spacing-2);
+		border-radius: var(--radius-lg);
+		background: #fff;
+		text-align: center;
+	}
+
+	.value__word {
+		font-family: var(--font-heading);
+		font-size: 1.25rem;
+		font-weight: 700;
+		color: var(--rk-pink);
+	}
+
+	.value__body {
+		word-break: auto-phrase;
+		font-size: var(--font-size-xs);
+		line-height: 1.6;
+	}
+
+	@media (max-width: 860px) {
+		.about {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--spacing-8);
+		}
+	}
+
+	/* ---- 5. こんなときに ---- */
+	.tags {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--spacing-3);
-		margin-top: var(--spacing-8);
-	}
-
-	.concern-list {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-		gap: var(--spacing-3);
-		list-style: none;
 		padding: 0;
+		list-style: none;
 	}
 
-	.concern-list li {
-		display: flex;
-		gap: var(--spacing-3);
-		align-items: baseline;
-		padding: var(--spacing-4) var(--spacing-5);
-		border-radius: var(--radius-lg);
-		background: var(--color-surface);
-		box-shadow:
-			inset 0 0 0 1px var(--color-border),
-			var(--shadow-sm);
-		line-height: 1.7;
-	}
-
-	.concern-list li::before {
-		content: "";
-		flex-shrink: 0;
-		width: 8px;
-		height: 8px;
+	.tag {
+		padding: 0.6em 1.25em;
 		border-radius: var(--radius-full);
-		background: var(--color-brand);
-		translate: 0 -2px;
-	}
-
-	.note {
-		margin-top: var(--spacing-6);
-		max-width: 60ch;
-		color: var(--color-text-secondary);
-		line-height: 1.8;
-	}
-
-	.info-grid {
-		list-style: none;
-		padding: 0;
-	}
-
-	.info-card,
-	.step {
-		padding: var(--spacing-6);
-		border-radius: var(--radius-xl);
 		background: var(--color-surface);
-		box-shadow:
-			inset 0 0 0 1px var(--color-border),
-			var(--shadow-card);
+		box-shadow: inset 0 0 0 1.5px var(--rk-pink);
+		font-weight: 500;
+		line-height: 1.6;
+		word-break: auto-phrase;
 	}
 
-	.info-card__title {
-		font-size: var(--font-size-lg);
-		line-height: 1.5;
+	.tag--blue {
+		padding: 0.35em 1em;
+		background: var(--rk-blue-soft);
+		box-shadow: none;
+		color: var(--rk-blue);
+		font-weight: 700;
 	}
 
-	.info-card__body {
-		margin-top: var(--spacing-2);
-		color: var(--color-text-secondary);
-		line-height: 1.8;
+	/* ---- 6. 大切にしていること ---- */
+	.principle__num {
+		display: block;
+		margin-bottom: var(--spacing-2);
+		font-family: var(--font-heading);
+		font-size: 1.5rem;
+		font-weight: 700;
+		color: var(--rk-green);
+		line-height: 1;
 	}
 
+	/* ---- 7. 流れと費用 ---- */
 	.steps {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
-		gap: var(--spacing-4);
-		list-style: none;
-		padding: 0;
+		counter-reset: none;
 	}
 
-	.step .info-card__title {
-		margin-top: var(--spacing-2);
+	.step__num {
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		margin-bottom: var(--spacing-3);
+		border-radius: var(--radius-full);
+		background: var(--rk-green);
+		color: #fff;
+		font-family: var(--font-heading);
+		font-weight: 700;
+	}
+
+	.step__more {
+		margin-top: var(--spacing-3);
+		font-size: var(--font-size-sm);
+	}
+
+	.step__more--pending {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--spacing-2);
+		color: var(--color-muted);
+	}
+
+	.cost {
+		margin-top: var(--spacing-6);
+		background: var(--rk-green-soft);
+		box-shadow: none;
 	}
 
 	.cost p {
+		margin-top: var(--spacing-3);
+		line-height: 1.9;
+	}
+
+	.cost .text-link {
 		margin-top: var(--spacing-4);
-		max-width: 60ch;
-		color: var(--color-text-secondary);
-		line-height: 1.8;
 	}
 
-	.news {
-		padding-block: var(--spacing-6);
-	}
-
-	.news__inner {
+	/* ---- 8. 訪問エリア ---- */
+	.area {
 		display: grid;
-		grid-template-columns: 8rem minmax(0, 1fr) auto;
-		align-items: start;
-		gap: var(--spacing-2) var(--spacing-6);
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--spacing-10);
+		align-items: center;
+	}
+
+	.area__map img {
+		width: 100%;
+		height: auto;
+		border-radius: var(--radius-xl);
+	}
+
+	.area__placeholder {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 4 / 3;
+		border-radius: var(--radius-xl);
+		background: var(--rk-blue-soft);
+		box-shadow: inset 0 0 0 2px #fff;
+		color: var(--rk-blue);
+		font-size: var(--font-size-sm);
+	}
+
+	.tags--area {
+		margin-top: var(--spacing-4);
+		gap: var(--spacing-2);
+	}
+
+	.area__text .note--small {
+		margin-top: var(--spacing-5);
+	}
+
+	@media (max-width: 720px) {
+		.area {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--spacing-6);
+		}
+	}
+
+	/* ---- 9. ブログ ---- */
+	.news {
+		margin-bottom: var(--spacing-8);
 	}
 
 	.news__title {
 		font-size: var(--font-size-base);
-		line-height: 2.75rem;
+		color: var(--rk-pink);
 	}
 
 	.news__list {
-		list-style: none;
+		margin-top: var(--spacing-2);
 		padding: 0;
+		list-style: none;
 	}
 
 	.news__list li + li {
-		border-top: 1px dashed var(--color-border);
+		border-top: 1px dashed var(--color-border-strong);
 	}
 
 	.news__item {
@@ -503,19 +1208,18 @@ const steps = [
 		align-items: center;
 		gap: var(--spacing-1) var(--spacing-3);
 		min-height: 2.75rem;
-		padding-block: var(--spacing-2);
+		padding-block: var(--spacing-3);
 		color: var(--color-text);
 		text-decoration: none;
 	}
 
 	.news__item:hover .news__headline {
-		color: var(--color-brand);
+		color: var(--color-brand-hover);
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
 
 	.news__date {
-		font-family: var(--font-mono);
 		font-size: var(--font-size-sm);
 		color: var(--color-muted);
 		font-variant-numeric: tabular-nums;
@@ -526,106 +1230,125 @@ const steps = [
 		gap: var(--spacing-2);
 	}
 
-	.news__labels:empty {
-		display: none;
-	}
-
-	.news__new,
-	.news__category {
-		padding: 0 8px;
-		border-radius: var(--radius-full);
-		font-size: var(--font-size-xs);
-		font-weight: 600;
-		line-height: 1.375rem;
-	}
-
-	.news__new {
-		background: var(--color-brand);
-		color: var(--color-on-brand);
-	}
-
-	.news__category {
-		box-shadow: inset 0 0 0 1px var(--color-brand);
-		color: var(--color-brand);
-	}
-
 	.news__headline {
-		flex: 1 1 16rem;
+		flex: 1 1 18rem;
 		min-width: 0;
 		line-height: 1.6;
 	}
 
-	.news__more {
-		line-height: 2.75rem;
+	.hub {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.hub__badge {
+		position: absolute;
+		top: calc(-1 * var(--spacing-3));
+		right: var(--spacing-5);
+	}
+
+	.hub__cta {
+		margin-top: auto;
+		padding-top: var(--spacing-5);
+	}
+
+	.hub--pending {
+		background: color-mix(in srgb, var(--color-surface) 60%, var(--color-bg));
+	}
+
+	.hub--pending .card__title {
+		color: var(--color-text-secondary);
+	}
+
+	/* ---- 10. Instagram ---- */
+	.insta-grid {
+		display: grid;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		gap: var(--spacing-3);
+		padding: 0;
+		list-style: none;
+	}
+
+	.insta-tile {
+		aspect-ratio: 1;
+		border-radius: var(--radius-lg);
+		background:
+			radial-gradient(circle at 30% 30%, #fff 0 12%, transparent 13%),
+			var(--rk-pink-soft);
+	}
+
+	.insta-tile:nth-child(3n + 2) {
+		background-color: var(--rk-green-soft);
+	}
+
+	.insta-tile:nth-child(3n) {
+		background-color: var(--rk-blue-soft);
 	}
 
 	@media (max-width: 720px) {
-		.news__inner {
-			grid-template-columns: minmax(0, 1fr) auto;
-		}
-
-		.news__title {
-			grid-row: 1;
-		}
-
-		.news__list {
-			grid-column: 1 / -1;
-			grid-row: 2;
-		}
-
-		.news__more {
-			grid-column: 2;
-			grid-row: 1;
+		.insta-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--spacing-2);
 		}
 	}
 
-	.column-title {
-		margin-top: var(--spacing-2);
-	}
-
-	.column-lead {
-		margin-top: 0;
-		margin-bottom: var(--spacing-6);
-	}
-
-	.contact-card {
+	/* ---- 11. 関係機関の方へ ---- */
+	.partners {
 		padding: clamp(1.5rem, 1rem + 2.5vw, 3rem);
 		border-radius: var(--radius-xl);
-		background: var(--color-surface);
-		box-shadow:
-			inset 0 0 0 1px var(--color-border),
-			var(--shadow-card);
+		background: var(--rk-green-soft);
 	}
 
-	.contact-card__title {
-		margin-top: var(--spacing-3);
-		font-size: var(--font-size-2xl);
-		line-height: 1.4;
+	.partners .section-title::after {
+		background: var(--rk-green);
 	}
 
-	.contact-card__body {
-		margin-top: var(--spacing-3);
-		color: var(--color-text-secondary);
-		line-height: 1.8;
-	}
-
-	.contact-list {
+	.partners__list {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-		gap: var(--spacing-4);
+		gap: var(--spacing-5);
 		margin-top: var(--spacing-6);
-		padding-top: var(--spacing-6);
-		border-top: 1px solid var(--color-border);
 	}
 
-	.contact-list dt {
+	.partners__list div {
+		padding: var(--spacing-5);
+		border-radius: var(--radius-lg);
+		background: #fff;
+	}
+
+	.partners__list dt {
+		font-family: var(--font-heading);
+		font-weight: 700;
+		color: var(--rk-green);
+	}
+
+	.partners__list dd {
+		margin: var(--spacing-2) 0 0;
+		line-height: 1.9;
+	}
+
+	.partners__tel {
+		display: inline-block;
+		margin-inline: 0.25em;
+		font-size: var(--font-size-xl);
+		font-weight: 700;
+		color: var(--rk-ink);
+		letter-spacing: 0.04em;
+	}
+
+	.partners__hours {
 		font-size: var(--font-size-sm);
-		color: var(--color-muted);
+		white-space: nowrap;
 	}
 
-	.contact-list dd {
-		margin: var(--spacing-1) 0 0;
-		font-size: var(--font-size-lg);
-		font-weight: 600;
+	/* ---- 12. 採用 ---- */
+	.recruit {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--spacing-2) var(--spacing-5);
+		margin-top: var(--section-gap);
+		padding-top: var(--spacing-5);
+		border-top: 1px solid var(--color-border);
+		font-size: var(--font-size-sm);
 	}
 </style>

@@ -36,3 +36,75 @@
 	--color-brand-hover: light-dark(#255a4c, #9fd8c4);
 	--color-on-brand: light-dark(#ffffff, #0a0a0a);
 }
+
+/*
+  りんく brand palette (2026-12 top page redesign).
+  The site is light-only: the palette is designed for a warm paper
+  background, so the scheme is pinned and the theme switcher is removed.
+*/
+:root,
+:root.dark {
+	color-scheme: light;
+
+	--rk-bg: #fbf7f1;
+	--rk-ink: #4e3b2e;
+	--rk-pink: #d9707a;
+	--rk-pink-soft: #f8e3e2;
+	--rk-green-soft: #eaf2e1;
+	--rk-green: #4f6e35;
+	--rk-blue-soft: #e4eef5;
+	--rk-blue: #36607e;
+
+	--color-bg: var(--rk-bg);
+	--color-surface: #ffffff;
+	--color-fill: #f3ece2;
+	--color-fill-strong: #ebe1d3;
+	--color-text: var(--rk-ink);
+	--color-text-secondary: #6a5646;
+	--color-muted: #7d6a5b;
+	--color-border: #e8ddd0;
+	--color-border-subtle: #f0e8de;
+	--color-border-strong: #dccfbf;
+	--color-ring: rgb(78 59 46 / 0.08);
+	--color-shadow: rgb(78 59 46 / 0.06);
+	--color-shadow-strong: rgb(78 59 46 / 0.12);
+
+	/* Pink is the action colour (buttons, links on hover, focus). The
+	   darker hover keeps white text above 4.5:1. */
+	--color-brand: var(--rk-pink);
+	--color-brand-hover: #b9505b;
+	--color-on-brand: #ffffff;
+
+	/* Fonts are loaded from Google Fonts in Base.astro */
+	--font-body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+	--font-heading: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Noto Sans JP", sans-serif;
+	--font-weight-heading: 700;
+	--font-weight-display: 700;
+
+	--radius-lg: 16px;
+	--radius-xl: 22px;
+}
+
+/* The editorial frame rails don't suit the warm design; hide them */
+body::before,
+.band::before,
+.band::after,
+.site-header::before,
+.site-header::after {
+	display: none;
+}
+
+h1,
+h2,
+h3,
+h4 {
+	font-family: var(--font-heading);
+	letter-spacing: 0.02em;
+	/* Break Japanese headings at phrase boundaries where supported */
+	word-break: auto-phrase;
+}
+
+body {
+	line-height: 1.8;
+	letter-spacing: 0.02em;
+}
