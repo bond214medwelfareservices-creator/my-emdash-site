@@ -16,6 +16,23 @@
 			"bucket_name": "my-emdash-media","preview_bucket_name": "my-emdash-media",
 		},
 	],
+	// Astro session storage. The Cloudflare adapter adds this binding on its
+	// own without an ID, which fails at deploy time, so it is declared here.
+	"kv_namespaces": [
+		{
+			"binding": "SESSION",
+			"id": "b1a100c0a9a9471a9e048496459a4766",
+		},
+	],
+	// Same binding for preview deployments (non-production branches)
+	"previews": {
+		"kv_namespaces": [
+			{
+				"binding": "SESSION",
+				"id": "b1a100c0a9a9471a9e048496459a4766",
+			},
+		],
+	},
 	// Co-editing rooms, one Durable Object per entry being edited
 	"durable_objects": {
 		"bindings": [{ "name": "EMDASH_ROOMS", "class_name": "EmDashRoom" }],
