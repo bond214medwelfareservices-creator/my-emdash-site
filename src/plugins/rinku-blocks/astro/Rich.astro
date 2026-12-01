@@ -1,0 +1,22 @@
+---
+/** 段落と箇条書きのまとまりを描画する（装飾ブロック共通） */
+import { groups } from "./inline";
+interface Props {
+	text?: string | null;
+}
+const items = groups(Astro.props.text);
+---
+
+{
+	items.map((g) =>
+		g.kind === "ul" ? (
+			<ul>
+				{g.items.map((html) => (
+					<li set:html={html} />
+				))}
+			</ul>
+		) : (
+			<p set:html={g.html} />
+		),
+	)
+}

@@ -1,0 +1,141 @@
+---
+/** 装飾G：お問い合わせボックス。事業所情報は src/utils/station.ts から入る */
+import { STATION } from "../../../utils/station";
+const { node } = Astro.props as { node: { familyUrl?: string; partnerUrl?: string } };
+const SAFE = /^(\/|#|https?:\/\/)/;
+const buttons = [
+	{ label: "ご家族の方はこちら", sub: "利用のご相談", href: node.familyUrl },
+	{ label: "関係機関の方はこちら", sub: "ご紹介・連携のご相談", href: node.partnerUrl },
+].filter((b) => b.href && SAFE.test(b.href));
+---
+
+<section class="rk-contact" aria-label="お問い合わせ">
+	{
+		buttons.length > 0 && (
+			<div class="rk-contact__buttons">
+				{buttons.map((b) => (
+					<a class="rk-contact__btn" href={b.href}>
+						<span class="rk-contact__btn-label">▶ {b.label}</span>
+						<span class="rk-contact__btn-sub">{b.sub}</span>
+					</a>
+				))}
+			</div>
+		)
+	}
+	<p class="rk-contact__name">{STATION.name}</p>
+	<a class="rk-contact__tel" href={`tel:${STATION.telHref}`}>
+		<span class="rk-contact__tel-label">お電話でのご相談</span>
+		<span class="rk-contact__tel-number">{STATION.tel}</span>
+	</a>
+	<dl class="rk-contact__info">
+		<div>
+			<dt>受付</dt>
+			<dd>{STATION.hoursLabel}</dd>
+		</div>
+		<div>
+			<dt>訪問エリア</dt>
+			<dd>{STATION.areas.join("、")}</dd>
+		</div>
+	</dl>
+</section>
+
+<style>
+	.rk-contact {
+		margin: 2rem 0;
+		padding: 1.5rem;
+		border-radius: 20px;
+		background: var(--rk-pink-soft, #f8e3e2);
+		color: var(--rk-ink, #4e3b2e);
+	}
+
+	.rk-contact__buttons {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.75rem;
+		margin-bottom: 1.25rem;
+	}
+
+	@media (max-width: 560px) {
+		.rk-contact__buttons {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	.rk-contact__btn {
+		display: grid;
+		gap: 2px;
+		min-height: 3.25rem;
+		padding: 0.75rem 1rem;
+		border-radius: 14px;
+		background: #fff;
+		box-shadow: inset 0 0 0 2px var(--rk-pink, #d9707a);
+		color: var(--rk-ink, #4e3b2e);
+		text-decoration: none;
+	}
+
+	.rk-contact__btn:hover {
+		background: #fff7f6;
+	}
+
+	.rk-contact__btn-label {
+		font-weight: 700;
+	}
+
+	.rk-contact__btn-sub {
+		font-size: 0.8125rem;
+		color: #6a5646;
+	}
+
+	.rk-contact__name {
+		margin: 0;
+		font-family: var(--font-heading);
+		font-weight: 700;
+	}
+
+	.rk-contact__tel {
+		display: grid;
+		justify-items: center;
+		margin-top: 0.625rem;
+		padding: 0.75rem 1rem;
+		border-radius: 999px;
+		background: #b9505b;
+		color: #fff;
+		text-decoration: none;
+	}
+
+	.rk-contact__tel:hover {
+		background: #a3434d;
+	}
+
+	.rk-contact__tel-label {
+		font-size: 0.8125rem;
+	}
+
+	.rk-contact__tel-number {
+		font-size: 1.5rem;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		line-height: 1.3;
+	}
+
+	.rk-contact__info {
+		display: grid;
+		gap: 0.375rem;
+		margin: 1rem 0 0;
+		font-size: 0.9375rem;
+	}
+
+	.rk-contact__info div {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 0.75rem;
+	}
+
+	.rk-contact__info dt {
+		font-weight: 700;
+	}
+
+	.rk-contact__info dd {
+		margin: 0;
+	}
+</style>

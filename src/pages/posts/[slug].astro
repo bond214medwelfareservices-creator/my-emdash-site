@@ -13,7 +13,7 @@ import Base from "../../layouts/Base.astro";
 import Byline from "../../components/Byline.astro";
 import PostCard from "../../components/PostCard.astro";
 import { formatDate } from "../../utils/locale";
-import { getReadingTime } from "../../utils/reading-time";
+import { formatReadingTime, getReadingTime } from "../../utils/reading-time";
 import { resolveBlogSiteIdentity } from "../../utils/site-identity";
 import "../../styles/prose.css";
 
@@ -139,11 +139,11 @@ const hasHeadings = (post.data.content ?? []).some(
 							<path d="M19 12H5"></path>
 							<path d="m12 19-7-7 7-7"></path>
 						</svg>
-						All posts
+						記事一覧へ
 					</a>
 					{
 						tags.length > 0 && (
-							<ul class="chips post-header__tags" aria-label="Tags">
+							<ul class="chips post-header__tags" aria-label="タグ">
 								{tags.map((t) => (
 									<li>
 										<a href={`/tag/${t.slug}`} class="chip">
@@ -174,7 +174,7 @@ const hasHeadings = (post.data.content ?? []).some(
 									</time>
 								)
 							}
-							<span>{readingTime} min read</span>
+							<span>{formatReadingTime(readingTime)}</span>
 						</p>
 					</div>
 				</div>
@@ -216,7 +216,7 @@ const hasHeadings = (post.data.content ?? []).some(
 						{
 							publishedAt && (
 								<div class="post-fact">
-									<dt class="eyebrow">Published</dt>
+									<dt class="eyebrow">公開日</dt>
 									<dd>
 										<time datetime={publishedAt.toISOString()}>
 											{publishDate}
@@ -226,8 +226,8 @@ const hasHeadings = (post.data.content ?? []).some(
 							)
 						}
 						<div class="post-fact">
-							<dt class="eyebrow">Reading time</dt>
-							<dd>{readingTime} min</dd>
+							<dt class="eyebrow">読む時間のめやす</dt>
+							<dd>約{readingTime}分</dd>
 						</div>
 					</dl>
 				</div>
@@ -238,7 +238,7 @@ const hasHeadings = (post.data.content ?? []).some(
 					</div>
 
 					<section class="post-comments" aria-labelledby="comments-title">
-						<h2 id="comments-title" class="eyebrow">Discussion</h2>
+						<h2 id="comments-title" class="eyebrow">コメント</h2>
 						<Comments collection="posts" contentId={post.data.id} threaded />
 						<CommentForm collection="posts" contentId={post.data.id} />
 					</section>
@@ -251,12 +251,12 @@ const hasHeadings = (post.data.content ?? []).some(
 						hidden={!hasHeadings}
 						data-toc
 					>
-						<h2 id="toc-title" class="eyebrow">On this page</h2>
+						<h2 id="toc-title" class="eyebrow">この記事の目次</h2>
 						<ol class="toc__list" data-toc-list></ol>
 					</nav>
 
 					<aside class="post-widgets" aria-labelledby="widgets-title">
-						<h2 id="widgets-title" class="sr-only">More from the blog</h2>
+						<h2 id="widgets-title" class="sr-only">ほかの記事</h2>
 						<WidgetArea name="sidebar" />
 					</aside>
 				</div>
@@ -273,7 +273,7 @@ const hasHeadings = (post.data.content ?? []).some(
 							Continue reading
 						</h2>
 						<a href="/posts" class="arrow-link">
-							All posts
+							記事一覧へ
 							<svg
 								viewBox="0 0 24 24"
 								fill="none"

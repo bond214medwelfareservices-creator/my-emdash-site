@@ -1,0 +1,39 @@
+---
+/** 装飾F：注記（小さめの文字、読める濃さのグレー） */
+import Rich from "./Rich.astro";
+import { inline } from "./inline";
+const { node } = Astro.props as { node: { title?: string; body?: string } };
+---
+
+<div class="rk-note">
+	{node.title && <p class="rk-note__title" set:html={inline(node.title)} />}
+	<Rich text={node.body} />
+</div>
+
+<style>
+	.rk-note {
+		margin: 1rem 0 1.5rem;
+		font-size: 0.875rem;
+		line-height: 1.8;
+		/* 5.9:1 on the page background */
+		color: #5f5650;
+	}
+
+	.rk-note :global(p),
+	.rk-note :global(ul) {
+		margin: 0;
+	}
+
+	.rk-note :global(p + p),
+	.rk-note :global(p + ul) {
+		margin-top: 0.375rem;
+	}
+
+	.rk-note :global(ul) {
+		padding-left: 1.25em;
+	}
+
+	.rk-note__title {
+		font-weight: 700;
+	}
+</style>

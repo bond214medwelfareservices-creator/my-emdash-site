@@ -1,0 +1,23 @@
+---
+/** 装飾D：マーカー（文字の下半分だけ淡い黄色） */
+import { inline } from "./inline";
+const { node } = Astro.props as { node: { text?: string } };
+---
+
+{
+	node.text && (
+		<p class="rk-marker">
+			<mark set:html={inline(node.text)} />
+		</p>
+	)
+}
+
+<style>
+	.rk-marker mark {
+		padding: 0 0.1em;
+		background: linear-gradient(transparent 55%, #fbeaa0 55%);
+		color: inherit;
+		-webkit-box-decoration-break: clone;
+		box-decoration-break: clone;
+	}
+</style>

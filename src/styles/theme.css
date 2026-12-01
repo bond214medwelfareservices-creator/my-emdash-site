@@ -108,3 +108,32 @@ body {
 	line-height: 1.8;
 	letter-spacing: 0.02em;
 }
+
+/* ---- Article body (Portable Text) ---- */
+
+/* Wider line spacing for reading on phones */
+.prose {
+	--prose-color: var(--rk-ink);
+	line-height: 1.95;
+}
+
+/* Illustrations: full width of the column, rounded */
+.prose :is(figure, .emdash-image) img {
+	width: 100%;
+	height: auto;
+	border-radius: var(--radius-xl);
+}
+
+/* Small tables fit a phone screen instead of scrolling sideways */
+@media (max-width: 560px) {
+	.prose .emdash-table {
+		min-width: 0 !important;
+		width: 100%;
+		font-size: 0.8125rem;
+		line-height: 1.6;
+	}
+
+	.prose .emdash-table :is(th, td) {
+		padding: 0.5rem 0.4rem;
+	}
+}

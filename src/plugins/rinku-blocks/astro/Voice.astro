@@ -1,0 +1,85 @@
+---
+/** 装飾A：吹き出し（ご家族の声） */
+import { inline } from "./inline";
+const { node } = Astro.props as { node: { lines?: string } };
+const lines = (node.lines ?? "")
+	.split(/\r?\n/)
+	.map((l) => l.trim())
+	.filter(Boolean);
+---
+
+{
+	lines.length > 0 && (
+		<figure class="rk-voice">
+			<img
+				class="rk-voice__icon"
+				src="/images/icon-family.webp"
+				alt=""
+				width="96"
+				height="96"
+				loading="lazy"
+				decoding="async"
+			/>
+			<figcaption class="rk-voice__label">ご家族の声</figcaption>
+			<div class="rk-voice__bubbles">
+				{lines.map((l) => (
+					<p class="rk-voice__bubble" set:html={inline(l)} />
+				))}
+			</div>
+		</figure>
+	)
+}
+
+<style>
+	.rk-voice {
+		display: grid;
+		grid-template-columns: 4rem minmax(0, 1fr);
+		grid-template-rows: auto 1fr;
+		column-gap: 0.875rem;
+		margin: 2rem 0;
+	}
+
+	.rk-voice__icon {
+		grid-row: 1 / 3;
+		width: 4rem;
+		height: 4rem;
+		border-radius: 50%;
+		background: #f3eadb;
+		object-fit: cover;
+	}
+
+	/* Screen-reader context only; the icon carries it visually */
+	.rk-voice__label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.rk-voice__bubbles {
+		display: grid;
+		justify-items: start;
+		gap: 0.625rem;
+	}
+
+	.rk-voice__bubble {
+		position: relative;
+		margin: 0;
+		padding: 0.75rem 1.125rem;
+		border-radius: 18px;
+		background: #f3eadb;
+		color: var(--rk-ink, #4e3b2e);
+		line-height: 1.8;
+	}
+
+	.rk-voice__bubble:first-child::before {
+		content: "";
+		position: absolute;
+		top: 1.1rem;
+		left: -7px;
+		border-block: 7px solid transparent;
+		border-right: 8px solid #f3eadb;
+	}
+</style>

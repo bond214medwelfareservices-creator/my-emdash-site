@@ -1,0 +1,51 @@
+---
+/** 装飾H：相談窓口ボックス（淡い青。警告色は使わない） */
+import Rich from "./Rich.astro";
+import { inline } from "./inline";
+const { node } = Astro.props as { node: { title?: string; body?: string } };
+---
+
+<aside class="rk-help">
+	{node.title && <p class="rk-help__title" set:html={inline(node.title)} />}
+	<div class="rk-help__body"><Rich text={node.body} /></div>
+</aside>
+
+<style>
+	.rk-help {
+		margin: 2rem 0;
+		padding: 1.25rem 1.375rem;
+		border-radius: 18px;
+		background: var(--rk-blue-soft, #e4eef5);
+		color: var(--rk-ink, #4e3b2e);
+	}
+
+	.rk-help__title {
+		margin: 0 0 0.5rem;
+		font-family: var(--font-heading);
+		font-weight: 700;
+		color: var(--rk-blue, #36607e);
+	}
+
+	.rk-help__body :global(p),
+	.rk-help__body :global(ul) {
+		margin: 0;
+		line-height: 1.9;
+	}
+
+	.rk-help__body :global(ul) {
+		display: grid;
+		gap: 0.5rem;
+		padding-left: 1.25em;
+	}
+
+	/* Large tap target for links */
+	.rk-help__body :global(a) {
+		display: inline-block;
+		padding: 0.25rem 0;
+		color: var(--rk-blue, #36607e);
+		font-weight: 700;
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 4px;
+	}
+</style>

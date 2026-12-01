@@ -6,8 +6,7 @@ import { getI18nConfig } from "emdash";
  * undefined.
  */
 export function getSiteLocale(): string | undefined {
-	const locale = getI18nConfig()?.defaultLocale;
-	if (!locale) return undefined;
+	const locale = getI18nConfig()?.defaultLocale ?? "ja";
 	try {
 		return Intl.DateTimeFormat.supportedLocalesOf(locale)[0];
 	} catch {
