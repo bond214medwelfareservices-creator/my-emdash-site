@@ -7,6 +7,9 @@ import PageHead from "../components/page/PageHead.astro";
 import ContactBox from "../components/page/ContactBox.astro";
 import Tbd from "../components/page/Tbd.astro";
 import { STATION } from "../utils/station";
+import { isReviewHost, stripTbd } from "../utils/review";
+
+const review = isReviewHost(Astro.url);
 
 /*
  * スタッフ情報は管理画面の「スタッフ」コレクションで編集する。
@@ -75,7 +78,8 @@ const staff = entries
 			isOt: d.profession === "作業療法士",
 			photo: d.photo?.id || d.photo?.src ? d.photo : null,
 			qualifications: lines(d.qualifications),
-			career: lines(d.career),
+			// 本番では【要確認】だけの行を出さない（空なら「経歴」ごと非表示）
+			career: lines(d.career).filter((c) => review || stripTbd(c) !== ""),
 			qaVisible: qa.slice(0, VISIBLE_QA),
 			qaMore: qa.slice(VISIBLE_QA),
 		};
@@ -137,9 +141,13 @@ const description =
 					))
 				}
 			</ul>
-			<p class="professions__tbd">
-				<Tbd text="【要確認：りんくでの職種ごとの役割の書き方】" />
-			</p>
+			{
+				review && (
+					<p class="professions__tbd">
+						<Tbd text="【要確認：りんくでの職種ごとの役割の書き方】" />
+					</p>
+				)
+			}
 		</section>
 
 		<section class="frame experience-wrap" aria-label="経験">
@@ -150,7 +158,13 @@ const description =
 
 		<section class="frame staff-wrap" aria-labelledby="staff-title">
 			<h2 id="staff-title" class="staff-title">スタッフ</h2>
-			<p class="staff-tbd"><Tbd text="【要確認：アイコンは写真か似顔絵か】" /></p>
+			{
+				review && (
+					<p class="staff-tbd">
+						<Tbd text="【要確認：アイコンは写真か似顔絵か】" />
+					</p>
+				)
+			}
 			{
 				staff.length === 0 ? (
 					<p class="staff-empty">スタッフの紹介を準備しています。</p>
@@ -343,12 +357,13 @@ const description =
 	}
 
 	.staff-title {
+		margin-bottom: var(--spacing-5);
 		font-size: clamp(1.5rem, 1.25rem + 1vw, 1.875rem);
 		letter-spacing: 0.04em;
 	}
 
 	.staff-tbd {
-		margin: var(--spacing-2) 0 var(--spacing-5);
+		margin: calc(-1 * var(--spacing-3)) 0 var(--spacing-5);
 	}
 
 	.staff-empty {

@@ -4,10 +4,14 @@
  * text に【要確認：…】が含まれていれば、その部分だけラベルになる。
  * 公開前に社長が確認するための印。確認が済んだら文言から消す。
  */
+import { isReviewHost, stripTbd } from "../../utils/review";
 interface Props {
 	text: string;
 }
-const parts = Astro.props.text.split(/(【要確認[：:][^】]*】)/).filter(Boolean);
+// 本番では【要確認】の部分を出さない（確認用ページでだけラベル表示）
+const review = isReviewHost(Astro.url);
+const text = review ? Astro.props.text : stripTbd(Astro.props.text);
+const parts = text.split(/(【要確認[：:][^】]*】)/).filter(Boolean);
 ---
 
 {

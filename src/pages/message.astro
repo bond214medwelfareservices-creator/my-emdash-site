@@ -5,10 +5,13 @@ import PageHead from "../components/page/PageHead.astro";
 import ContactBox from "../components/page/ContactBox.astro";
 import Tbd from "../components/page/Tbd.astro";
 import { STATION } from "../utils/station";
+import { isReviewHost } from "../utils/review";
 
 /* 代表の写真（または似顔絵）。public/images/ に置いたらパスを入れる。 */
 type Photo = { src: string; alt: string; width: number; height: number };
 const PHOTO = null as Photo | null;
+// 写真が入るまで、本番では枠ごと出さない（確認用ページでは空の枠を表示）
+const showPhoto = PHOTO !== null || isReviewHost(Astro.url);
 
 /* あいさつ本文（一字一句このまま。段落ごと） */
 const paragraphs = [
@@ -53,6 +56,7 @@ const description =
 		/>
 
 		<section class="frame greeting" aria-label="ごあいさつ">
+			{showPhoto && (
 			<div class="greeting__photo">
 				{
 					PHOTO ? (
@@ -72,6 +76,7 @@ const description =
 					)
 				}
 			</div>
+			)}
 			<div class="greeting__body">
 				{paragraphs.map((p) => <p>{p}</p>)}
 				<p class="greeting__sign">
