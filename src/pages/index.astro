@@ -122,7 +122,11 @@ const LINKS = {
 
 /* 訪問エリアの地図。画像を public/images/ に置いたらパスを入れる。 */
 type MapImage = { src: string; width: number; height: number };
-const AREA_MAP = null as MapImage | null;
+const AREA_MAP = {
+	src: "/images/visit-area-map.webp",
+	width: 1200,
+	height: 800,
+} as MapImage | null;
 const AREA_MAP_ALT =
 	"訪問エリアのイラスト地図。西に青梅市、その南に日の出町、中央に羽村市（りんく）、その北に瑞穂町、南に福生市。多摩川が青梅市から福生市へ流れている";
 
@@ -188,18 +192,26 @@ const concerns = [
 const principles = [
 	{
 		title: "遊びを通して、その子を知る",
+		image: "/images/principle-play.webp",
+		alt: "看護師とお子さんがソファに並んで座り、積み木で遊びながら笑い合っているイラスト",
 		body: "一対一で、子どもが主役になれる時間をつくります。好きなことや得意なことから、その子らしさを知っていきます。",
 	},
 	{
 		title: "行動の背景を一緒に考える",
+		image: "/images/principle-background.webp",
+		alt: "お子さんと看護師がテーブルでカード遊びをしながら笑い合っているイラスト",
 		body: "「本人も家族も、きっとうまくやりたいはず」。そう考えて、困りごとの奥にある理由を一緒に探します。",
 	},
 	{
 		title: "ご家族がひとりで抱えないように",
+		image: "/images/principle-family.webp",
+		alt: "夕日を眺めながら、お母さんがお子さんの肩に手を添えて寄り添っている後ろ姿のイラスト",
 		body: "保護者の方の疲れや迷いにも目を向けます。子育ての悩みを、安心して話せる場でありたいと考えています。",
 	},
 	{
 		title: "学校や地域とつながる",
+		image: "/images/principle-community.webp",
+		alt: "玄関で、お母さんとお子さんが訪問に来た看護師を笑顔で迎えているイラスト",
 		body: "必要に応じて、医療機関や学校、相談機関と連携します。次の一歩は、その子のペースで考えます。",
 	},
 ];
@@ -409,6 +421,15 @@ const jsonLd = {
 					{
 						principles.map((p, i) => (
 							<li class="card principle">
+								<img
+									class="principle__image"
+									src={p.image}
+									alt={p.alt}
+									width="800"
+									height="450"
+									loading="lazy"
+									decoding="async"
+								/>
 								<span class="principle__num" aria-hidden="true">
 									{String(i + 1).padStart(2, "0")}
 								</span>
@@ -1085,6 +1106,15 @@ const jsonLd = {
 	}
 
 	/* ---- 6. 大切にしていること ---- */
+	.principle__image {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 16 / 9;
+		object-fit: cover;
+		margin-bottom: var(--spacing-4);
+		border-radius: var(--radius-lg);
+	}
+
 	.principle__num {
 		display: block;
 		margin-bottom: var(--spacing-2);
