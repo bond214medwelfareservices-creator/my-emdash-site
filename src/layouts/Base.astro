@@ -52,6 +52,7 @@ const { siteTitle } = resolveBlogSiteIdentity(
 const titleIncludesSiteName =
 	title === siteTitle ||
 	title.startsWith(`${siteTitle}｜`) ||
+	title.includes(STATION.name) ||
 	title.endsWith(` | ${siteTitle}`) ||
 	title.endsWith(` — ${siteTitle}`);
 const fullTitle = titleIncludesSiteName ? title : `${title} — ${siteTitle}`;
