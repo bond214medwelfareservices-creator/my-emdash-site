@@ -1,6 +1,7 @@
 ---
 import { getEmDashCollection, getTermsForEntries } from "emdash";
 import Base from "../../layouts/Base.astro";
+import { STATION } from "../../utils/station";
 import PostCard from "../../components/PostCard.astro";
 import Pagination from "../../components/Pagination.astro";
 
@@ -34,12 +35,15 @@ const postsWithTags = posts.map((post) => ({
 }));
 ---
 
-<Base title="All Posts" description="Browse all blog posts">
+<Base
+	title={`ブログ・読みもの｜${STATION.name}`}
+	description={`${STATION.name}（東京都羽村市）のブログです。こころに悩みを抱える子ども・若者とご家族に向けて、訪問看護の現場から読みものをお届けします。`}
+>
 	<header class="band intro">
 		<div class="frame">
 			<p class="eyebrow">ブログ</p>
 			<h1 class="intro__title">記事一覧</h1>
-			<p class="intro__lead">Every post, newest first.</p>
+			<p class="intro__lead">新しい記事から順に並んでいます。</p>
 		</div>
 	</header>
 
@@ -49,17 +53,17 @@ const postsWithTags = posts.map((post) => ({
 				posts.length === 0 ? (
 					<div class="empty-state">
 						<h2 class="empty-state__title">
-							{cursor ? "No more posts" : "No posts yet"}
+							{cursor ? "これ以上の記事はありません" : "まだ記事がありません"}
 						</h2>
 						<p class="empty-state__text">
 							{cursor
-								? "You have reached the end of the archive."
-								: "Published posts will show up here."}
+								? "すべての記事を表示しました。"
+								: "記事を公開すると、ここに表示されます。"}
 						</p>
 						{cursor && (
 							<div class="empty-state__actions">
 								<a href="/posts" class="btn btn--ghost">
-									First page
+									最初のページへ
 								</a>
 							</div>
 						)}

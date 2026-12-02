@@ -10,6 +10,9 @@
  */
 export const SITE_ORIGIN = "https://bond214.co.jp";
 
+/** SNS で共有したときの既定の画像（1200×630）。記事はアイキャッチ画像が優先される */
+export const DEFAULT_OG_IMAGE = "/images/og-default.jpg";
+
 const TRAILING_SLASH = /\/$/;
 
 /**

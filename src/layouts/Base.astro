@@ -9,7 +9,7 @@ import { createPublicPageContext } from "emdash/page";
 import { Font } from "astro:assets";
 import { getSiteLocale } from "../utils/locale";
 import { resolveBlogSiteIdentity } from "../utils/site-identity";
-import { SITE_ORIGIN, absoluteUrl, siteUrl } from "../utils/site-url";
+import { DEFAULT_OG_IMAGE, SITE_ORIGIN, absoluteUrl, siteUrl } from "../utils/site-url";
 import { NAV_ITEMS, STATION } from "../utils/station";
 import "../styles/tokens.css";
 import "../styles/theme.css";
@@ -64,7 +64,8 @@ const fullTitle = titleIncludesSiteName ? title : `${title} — ${siteTitle}`;
 
 // 正式なURL・OGP画像は、どのホストで表示しても本番ドメインで出す（src/utils/site-url.ts）
 const canonicalUrl = canonical === undefined ? siteUrl(Astro.url.pathname) : canonical;
-const ogImage = image ? absoluteUrl(image) : image;
+// 共有用の画像がないページは、トップの画像を横長に切り出した既定の画像を使う
+const ogImage = absoluteUrl(image || DEFAULT_OG_IMAGE);
 
 // Build public page context for plugin contributions
 // SEO data is passed here and rendered securely by EmDashHead
