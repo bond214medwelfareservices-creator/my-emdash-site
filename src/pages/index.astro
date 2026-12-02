@@ -249,6 +249,7 @@ const jsonLd = {
 	url: `${SITE_ORIGIN}/`,
 	telephone: STATION.tel,
 	image: `${SITE_ORIGIN}/images/top-hero.webp`,
+	logo: `${SITE_ORIGIN}/images/logo.png`,
 	address: {
 		"@type": "PostalAddress",
 		postalCode: STATION.postalCode,
@@ -272,6 +273,7 @@ const jsonLd = {
 	parentOrganization: {
 		"@type": "Organization",
 		name: STATION.operator,
+		logo: `${SITE_ORIGIN}/images/logo.png`,
 	},
 	sameAs: [STATION.instagram.url],
 };
