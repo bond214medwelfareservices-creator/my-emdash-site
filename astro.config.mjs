@@ -8,6 +8,10 @@ import { rinkuBlocks } from "./src/plugins/rinku-blocks/descriptor.mjs";
 import { Features } from "lightningcss";
 
 export default defineConfig({
+	// サイトの正式な住所。src/utils/site-url.ts の SITE_ORIGIN と同じ値にする。
+	// ※ emdash() の siteUrl は管理画面のログイン（GitHub 認証の戻り先・パスキー）
+	//   にも影響するため、ここでは設定しない。
+	site: "https://bond214.co.jp",
 	output: "server",
 	adapter: cloudflare(),
 	image: {

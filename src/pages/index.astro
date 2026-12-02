@@ -3,6 +3,7 @@ import { getEmDashCollection, getTermsForEntries } from "emdash";
 import Base from "../layouts/Base.astro";
 import Arrow from "../components/Arrow.astro";
 import { STATION } from "../utils/station";
+import { SITE_ORIGIN } from "../utils/site-url";
 
 /* ---------------------------------------------------------------------------
  * ブログ・読みもの
@@ -242,12 +243,12 @@ const INSTAGRAM_TILES = 6;
 const jsonLd = {
 	"@context": "https://schema.org",
 	"@type": "MedicalBusiness",
-	"@id": new URL("/#organization", Astro.url).href,
+	"@id": `${SITE_ORIGIN}/#organization`,
 	name: STATION.name,
 	description: pageDescription,
-	url: new URL("/", Astro.url).href,
+	url: `${SITE_ORIGIN}/`,
 	telephone: STATION.tel,
-	image: new URL("/images/top-hero.webp", Astro.url).href,
+	image: `${SITE_ORIGIN}/images/top-hero.webp`,
 	address: {
 		"@type": "PostalAddress",
 		postalCode: STATION.postalCode,

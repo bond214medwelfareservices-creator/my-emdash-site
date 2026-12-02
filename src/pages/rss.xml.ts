@@ -3,9 +3,11 @@ import { getEmDashCollection, getSiteSettings } from "emdash";
 
 import { getSiteLocale } from "../utils/locale";
 import { resolveBlogSiteIdentity } from "../utils/site-identity";
+import { SITE_ORIGIN } from "../utils/site-url";
 
-export const GET: APIRoute = async ({ site, url }) => {
-	const siteUrl = site ?? new URL(url.origin);
+export const GET: APIRoute = async ({ site }) => {
+	// どのホストで取得しても、リンクは本番ドメインで出す
+	const siteUrl = site ?? new URL(SITE_ORIGIN);
 	const { siteTitle, siteTagline } = resolveBlogSiteIdentity(await getSiteSettings());
 
 	const { entries: posts } = await getEmDashCollection("posts", {
