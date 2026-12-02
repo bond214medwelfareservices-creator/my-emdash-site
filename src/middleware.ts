@@ -35,6 +35,8 @@ const PATTERNS: Array<[RegExp, Rule]> = [
 	[/(^|\/)feed$/i, moved("/rss.xml")],
 	// 旧求人サイト（/recruit/ 以下）。採用ページができたら /recruit 自体はそちらが表示される
 	[/^\/recruit(\/|$)/i, moved("/")],
+	// トップの「ご利用案内」ボタンの仮リンク。ページを作ればそちらが表示される
+	[/^\/pages\/guide$/i, moved("/")],
 	// 旧カテゴリ・タグ一覧（新サイトにない分類のみ）
 	[/^\/(category|tag)\//i, moved("/posts")],
 	// 投稿者・日付別の一覧・旧記事（/2024/07/28/hello-world/ など）・ページ送り
