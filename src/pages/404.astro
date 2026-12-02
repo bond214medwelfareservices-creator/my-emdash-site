@@ -2,27 +2,28 @@
 import Base from "../layouts/Base.astro";
 ---
 
-<Base title="Page not found" canonical={null} robots="noindex">
+<Base title="ページが見つかりません" canonical={null} robots="noindex">
 	<section class="band not-found">
 		<div class="not-found__backdrop" aria-hidden="true"></div>
 		<div class="frame not-found__inner">
-			<p class="eyebrow not-found__code">Error 404</p>
-			<h1 class="intro__title">Page not found</h1>
+			<p class="eyebrow not-found__code">404</p>
+			<h1 class="intro__title">ページが見つかりません</h1>
 			<p class="intro__lead">
-				The page you’re looking for doesn’t exist or may have moved.
+				お探しのページは、移動または削除された可能性があります。<br />
+				お手数ですが、トップページからお探しください。
 			</p>
 			<div class="not-found__actions">
-				<a href="/" class="btn">Go home</a>
-				<a href="/posts" class="btn btn--ghost">Browse posts</a>
+				<a href="/" class="btn">トップページへ</a>
+				<a href="/posts" class="btn btn--ghost">ブログ一覧へ</a>
 			</div>
 			<form
 				method="get"
 				action="/search"
 				role="search"
-				aria-label="Posts"
+				aria-label="ブログ記事の検索"
 				class="not-found__search"
 			>
-				<label for="not-found-query" class="sr-only">Search posts</label>
+				<label for="not-found-query" class="sr-only">ブログ記事を検索</label>
 				<svg
 					class="not-found__search-icon"
 					viewBox="0 0 24 24"
@@ -40,12 +41,12 @@ import Base from "../layouts/Base.astro";
 					class="not-found__search-input"
 					type="search"
 					name="q"
-					placeholder="Or search posts"
+					placeholder="ブログ記事を検索"
 				/>
 				<button
 					type="submit"
 					class="btn not-found__search-submit"
-					aria-label="Search"
+					aria-label="検索"
 				>
 					<svg
 						viewBox="0 0 24 24"
