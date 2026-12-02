@@ -9,6 +9,14 @@
  */
 import { defineMiddleware } from "astro:middleware";
 
+import { SITE_ORIGIN } from "./utils/site-url";
+
+/** 本番ドメインへまとめるホスト（一般向けページだけを転送する） */
+const WWW_HOST = "www.bond214.co.jp";
+const WORKERS_DEV_HOST = "my-emdash-site.bond214-med-welfare-services.workers.dev";
+/** ブランチ別プレビュー（<branch>-my-emdash-site.…workers.dev）。転送せず検索に載せない */
+const PREVIEW_HOST = /-my-emdash-site\.[^.]+\.workers\.dev$/;
+
 type Rule = { status: 301; to: string } | { status: 410 };
 
 const moved = (to: string): Rule => ({ status: 301, to });
@@ -86,7 +94,50 @@ function respond(rule: Rule): Response {
 	});
 }
 
+/**
+ * www と確認用URL（workers.dev）を本番ドメインへ 301 で転送する。
+ * 管理画面・API・ビルド済みファイル（/_ で始まるパス）、下書きのプレビュー、
+ * 編集モード、ログイン中の人は転送しない（管理画面は今も workers.dev で使うため）。
+ */
+function hostRedirect(context: Context): Response | null {
+	const { url, request, cookies } = context;
+	if (url.hostname !== WWW_HOST && url.hostname !== WORKERS_DEV_HOST) return null;
+	if (request.method !== "GET" && request.method !== "HEAD") return null;
+	if (url.pathname.startsWith("/_")) return null;
+	// ページ内部の Astro.rewrite("/404") でもう一度呼ばれたときは転送しない
+	if (url.pathname === "/404") return null;
+	if (url.hostname === WORKERS_DEV_HOST) {
+		if (url.searchParams.has("_preview")) return null;
+		if (cookies.has("emdash-edit-mode") || cookies.has("astro-session")) return null;
+	}
+	return new Response(null, {
+		status: 301,
+		headers: { Location: `${SITE_ORIGIN}${url.pathname}${url.search}` },
+	});
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
+	const toProduction = hostRedirect(context);
+	if (toProduction) return toProduction;
+
+	const response = await legacyRedirect(context, next);
+
+	// ブランチ別プレビューは検索エンジンに載せない
+	if (PREVIEW_HOST.test(context.url.hostname)) {
+		try {
+			response.headers.set("X-Robots-Tag", "noindex, nofollow");
+		} catch {
+			// 変更できないレスポンス（転送など）はそのまま返す
+		}
+	}
+	return response;
+});
+
+type Context = Parameters<Parameters<typeof defineMiddleware>[0]>[0];
+type Next = Parameters<Parameters<typeof defineMiddleware>[0]>[1];
+
+/** 旧WordPressのURLを新ページへ転送する（新サイトで404のときだけ） */
+async function legacyRedirect(context: Context, next: Next): Promise<Response> {
 	const { pathname, searchParams } = context.url;
 
 	// 管理画面・API・画像処理は対象外
@@ -104,7 +155,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
 	const rule = findLegacyRule(pathname);
 	return rule ? respond(rule) : response;
-});
+}
 
 function feedOrTop(params: URLSearchParams): string {
 	return params.has("feed") ? "/rss.xml" : "/";
