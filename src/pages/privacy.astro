@@ -2,11 +2,10 @@
 import Base from "../layouts/Base.astro";
 import Breadcrumb from "../components/page/Breadcrumb.astro";
 import PageHead from "../components/page/PageHead.astro";
-import Tbd from "../components/page/Tbd.astro";
 import { STATION } from "../utils/station";
 
-/* 制定日。mainに入れる日の日付を入れる。 */
-const ESTABLISHED = "2026年【要確認】月【要確認】日";
+/* 制定日（本番公開日）。改定したときは「改定日」を書き足す。 */
+const ESTABLISHED = "2026年12月5日";
 
 type Section = {
 	title: string;
@@ -121,7 +120,7 @@ const description =
 			</section>
 
 			<footer class="policy__sign">
-				<p>制定日：<Tbd text={ESTABLISHED} /></p>
+				<p>制定日：{ESTABLISHED}</p>
 				<p>{STATION.operator}　代表社員　岩澤竜弥</p>
 			</footer>
 		</article>
