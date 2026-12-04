@@ -11,6 +11,11 @@
 	"vars": {
 		// GitHub OAuth App client ID for admin login (public, not a secret)
 		"EMDASH_OAUTH_GITHUB_CLIENT_ID": "Ov23liOGlbREa6wpwzF6",
+		// Cloudflare Turnstile site key for the contact form (public, not a secret).
+		// Production only: preview deploys use Cloudflare's test keys. The widget's
+		// hostname is bond214.co.jp, which also covers www.bond214.co.jp.
+		// The matching TURNSTILE_SECRET_KEY is a secret set in the dashboard.
+		"TURNSTILE_SITE_KEY": "0x4AAAAAAGgWVcp4Qf5q7k3d",
 	},
 	"d1_databases": [
 		{

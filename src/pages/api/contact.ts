@@ -102,7 +102,11 @@ export const POST: APIRoute = async ({ request, url }) => {
 		return json({ ok: true });
 	}
 
-	const secret = vars.TURNSTILE_SECRET_KEY || (review ? TURNSTILE_TEST_SECRET : "");
+	// The site key and secret must be a matching pair. Preview deploys have no
+	// TURNSTILE_SITE_KEY (it is only in the top-level vars), so they use the test
+	// pair even if the Worker's real secret is visible to them.
+	const useTestKeys = review && !vars.TURNSTILE_SITE_KEY;
+	const secret = useTestKeys ? TURNSTILE_TEST_SECRET : vars.TURNSTILE_SECRET_KEY || "";
 	if (!secret) {
 		return json({ ok: false, error: "現在フォームの準備中です。" }, 503);
 	}
