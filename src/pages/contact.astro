@@ -310,6 +310,10 @@ const fieldId = (f: Field) => `fld-${f.name}`;
 		box.hidden = !msg;
 	};
 
+	// Clear a shown error as soon as the visitor edits something
+	form.addEventListener("input", () => showError(errorBox, ""));
+	form.addEventListener("change", () => showError(errorBox, ""));
+
 	const labelFor = (el: Element): string => {
 		const group = el.closest(".cform__group");
 		const label = group?.querySelector(".cform__label");
