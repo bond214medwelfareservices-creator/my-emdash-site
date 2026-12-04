@@ -1,0 +1,907 @@
+---
+import { env } from "cloudflare:workers";
+import Base from "../layouts/Base.astro";
+import Breadcrumb from "../components/page/Breadcrumb.astro";
+import PageHead from "../components/page/PageHead.astro";
+import Tbd from "../components/page/Tbd.astro";
+import { STATION } from "../utils/station";
+import { isReviewHost } from "../utils/review";
+import {
+	CONTACT_FIELDS,
+	FAMILY_FIELDS,
+	INQUIRY_TYPES,
+	PARTNER_FIELDS,
+	type Field,
+} from "../utils/contact-form";
+
+const review = isReviewHost(Astro.url);
+const vars = env as unknown as Record<string, string | undefined>;
+// Turnstile（迷惑送信対策）のサイトキー。本番は Worker の変数 TURNSTILE_SITE_KEY。
+// 確認用ページで未設定のときは、Cloudflare 公式の「必ず通る」テスト用キーを使う。
+const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
+const turnstileSiteKey = vars.TURNSTILE_SITE_KEY || (review ? TURNSTILE_TEST_SITE_KEY : "");
+
+const pageTitle = `お問い合わせ｜${STATION.name}`;
+const description =
+	"訪問看護ステーション りんく（東京都羽村市）へのお問い合わせ。ご利用のご相談、関係機関の方からのご連絡を、お電話またはフォームで受け付けています。";
+
+const telHref = `tel:${STATION.telHref}`;
+
+const fieldId = (f: Field) => `fld-${f.name}`;
+---
+
+<Base title={pageTitle} description={description}>
+	<Fragment slot="head">
+		{
+			turnstileSiteKey && (
+				<script
+					src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+					async
+					defer
+				/>
+			)
+		}
+	</Fragment>
+
+	<div class="subpage contact-page">
+		<Breadcrumb current="お問い合わせ" />
+		<PageHead
+			eyebrow="CONTACT"
+			title="お問い合わせ"
+			lead="ご利用のご相談、関係機関の方からのご連絡は、お電話またはフォームで受け付けています。"
+		/>
+
+		<section class="frame ways" aria-label="お問い合わせの方法">
+			<div class="way way--tel">
+				<h2 class="way__title">お電話</h2>
+				<a class="way__tel" href={telHref}>
+					<span class="way__tel-label">タップで発信</span>
+					<span class="way__tel-number">{STATION.tel}</span>
+				</a>
+				<p class="way__note">{STATION.hoursLabel.replace("9:00〜18:00", "9時〜18時")}</p>
+			</div>
+			<div class="way way--form">
+				<h2 class="way__title">フォーム</h2>
+				<a class="way__btn" href="#form">フォームに入力する ↓</a>
+				<p class="way__note">
+					24時間受け付けています。お返事は営業時間内にいたします。<Tbd text="【要確認：お返事までの目安】" />
+				</p>
+			</div>
+		</section>
+
+		<section class="frame form-wrap" id="form" aria-labelledby="form-title">
+			<h2 id="form-title" class="form-title">お問い合わせフォーム</h2>
+
+			<noscript>
+				<p class="form-error">
+					フォームを使うには、ブラウザのJavaScriptを有効にしてください。お急ぎの場合はお電話（{STATION.tel}）でご連絡ください。
+				</p>
+			</noscript>
+
+			<form class="cform" id="contact-form" novalidate>
+				<p class="cform__legend-note"><span class="req">必須</span> の項目は入力をお願いします。</p>
+
+				<fieldset class="cform__group">
+					<legend class="cform__label">
+						お問い合わせの種類 <span class="req">必須</span>
+					</legend>
+					<div class="type-buttons">
+						{
+							INQUIRY_TYPES.map((t) => (
+								<label class="type-btn">
+									<input type="radio" name="type" value={t.value} required />
+									<span>{t.label}</span>
+								</label>
+							))
+						}
+					</div>
+				</fieldset>
+
+				<div class="cform__rest" hidden data-rest>
+					<fieldset class="section section--family" data-section="family" disabled hidden>
+						<legend class="section__title">お子さん（ご本人）について</legend>
+						<p class="section__lead">分かる範囲で大丈夫です。くわしいことは、お電話でうかがいます。</p>
+						<div class="fields" data-fields="family"></div>
+					</fieldset>
+
+					<fieldset class="section section--partner" data-section="partner" disabled hidden>
+						<legend class="section__title">ご所属とご用件</legend>
+						<p class="section__lead">
+							お子さんのお名前など、個人が特定できる情報はフォームに書かず、お電話でお伝えください。
+						</p>
+						<div class="fields" data-fields="partner"></div>
+					</fieldset>
+
+					<fieldset class="section section--contact">
+						<legend class="section__title">ご連絡先</legend>
+						<div class="fields" data-fields="contact"></div>
+					</fieldset>
+
+					<div class="cform__group cform__privacy">
+						<label class="check check--privacy">
+							<input type="checkbox" name="privacy" value="agree" required />
+							<span>
+								個人情報の取り扱いに同意する <span class="req">必須</span>
+								<Tbd text="【要確認：プライバシーポリシーのページ】" />
+							</span>
+						</label>
+					</div>
+
+					{/* Honeypot: real people never see or fill this */}
+					<div class="hp" aria-hidden="true">
+						<label>
+							ご記入不要
+							<input type="text" name="website" tabindex="-1" autocomplete="off" />
+						</label>
+					</div>
+
+					{
+						turnstileSiteKey ? (
+							<div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-language="ja" />
+						) : (
+							<p class="form-error">
+								現在フォームの準備中です。お手数ですが、お電話（{STATION.tel}）でご連絡ください。
+							</p>
+						)
+					}
+
+					<p class="form-error" data-error hidden role="alert"></p>
+
+					<button type="submit" class="submit-btn" disabled={!turnstileSiteKey}>
+						確認して送信する
+					</button>
+				</div>
+			</form>
+
+			<div class="confirm" data-confirm hidden tabindex="-1" aria-labelledby="confirm-title">
+				<h3 id="confirm-title" class="confirm__title">入力内容の確認</h3>
+				<p>この内容で送信します。よろしければ「送信する」を押してください。</p>
+				<dl class="confirm__list" data-confirm-list></dl>
+				<p class="form-error" data-send-error hidden role="alert"></p>
+				<div class="confirm__actions">
+					<button type="button" class="back-btn" data-back>戻って直す</button>
+					<button type="button" class="submit-btn" data-send>送信する</button>
+				</div>
+			</div>
+
+			<div class="done" data-done hidden tabindex="-1" aria-labelledby="done-title">
+				<h3 id="done-title" class="done__title">送信しました。営業時間内にご連絡します。</h3>
+				<p>お急ぎの場合は、お電話（<a href={telHref}>{STATION.tel}</a>）でご連絡ください。</p>
+				{
+					review && (
+						<details class="done__preview" data-preview hidden>
+							<summary>確認用：送られるメールの内容（本番では表示されません）</summary>
+							<pre data-preview-text />
+						</details>
+					)
+				}
+			</div>
+		</section>
+
+		<section class="frame notes" aria-label="ご注意">
+			<p>
+				※フォームは緊急のご連絡には対応していません。お急ぎの場合はお電話ください。<Tbd text="【要確認：営業時間外・緊急時の対応】" />
+			</p>
+			<p>※採用についてのお問い合わせは、<a href="/recruit">採用ページ</a>をご覧ください。</p>
+		</section>
+
+		<section class="frame office" aria-labelledby="office-title">
+			<h2 id="office-title" class="office__name">{STATION.name}</h2>
+			<p>〒{STATION.postalCode} {STATION.address}</p>
+			<p>訪問エリア：{STATION.areas.join("、")}</p>
+		</section>
+	</div>
+
+	{/* Field templates, rendered once on the server and moved into place by the script */}
+	<template id="field-templates">
+		{
+			(
+				[
+					["family", FAMILY_FIELDS],
+					["partner", PARTNER_FIELDS],
+					["contact", CONTACT_FIELDS],
+				] as const
+			).map(([group, fields]) => (
+				<div data-template={group}>
+					{fields.map((f) => {
+						const badge = f.required ? (
+							<span class="req">必須</span>
+						) : (
+							<span class="opt">任意</span>
+						);
+						if (f.kind === "radio" || f.kind === "checkbox") {
+							return (
+								<fieldset class="cform__group">
+									<legend class="cform__label">
+										{f.label} {badge}
+										{f.kind === "checkbox" && <span class="cform__hint">（いくつでも）</span>}
+									</legend>
+									<div class="choices">
+										{f.options!.map((o) => (
+											<label class="check">
+												<input
+													type={f.kind as "radio" | "checkbox"}
+													name={f.name}
+													value={o}
+													required={f.kind === "radio" && f.required}
+												/>
+												<span>{o}</span>
+											</label>
+										))}
+									</div>
+								</fieldset>
+							);
+						}
+						return (
+							<div class="cform__group">
+								<label class="cform__label" for={fieldId(f)}>
+									{f.label} {badge}
+								</label>
+								{f.kind === "select" ? (
+									<select id={fieldId(f)} name={f.name} required={f.required}>
+										<option value="">選んでください</option>
+										{f.options!.map((o) => (
+											<option value={o}>{o}</option>
+										))}
+									</select>
+								) : f.kind === "textarea" ? (
+									<textarea
+										id={fieldId(f)}
+										name={f.name}
+										rows={6}
+										required={f.required}
+										maxlength={f.maxLength}
+									/>
+								) : (
+									<input
+										id={fieldId(f)}
+										type={f.kind as "text" | "tel" | "email"}
+										name={f.name}
+										required={f.required}
+										placeholder={f.placeholder}
+										autocomplete={f.autocomplete}
+										maxlength={f.maxLength}
+										inputmode={f.kind === "tel" ? "tel" : undefined}
+									/>
+								)}
+							</div>
+						);
+					})}
+				</div>
+			))
+		}
+	</template>
+</Base>
+
+<script>
+	const form = document.getElementById("contact-form") as HTMLFormElement;
+	const rest = form.querySelector<HTMLElement>("[data-rest]")!;
+	const errorBox = form.querySelector<HTMLElement>("[data-error]")!;
+	const confirmBox = document.querySelector<HTMLElement>("[data-confirm]")!;
+	const confirmList = document.querySelector<HTMLElement>("[data-confirm-list]")!;
+	const sendError = document.querySelector<HTMLElement>("[data-send-error]")!;
+	const doneBox = document.querySelector<HTMLElement>("[data-done]")!;
+	const templates = document.getElementById("field-templates") as HTMLTemplateElement;
+
+	// Move the server-rendered fields into their sections
+	for (const group of ["family", "partner", "contact"]) {
+		const src = templates.content.querySelector(`[data-template="${group}"]`);
+		const dest = form.querySelector(`[data-fields="${group}"]`);
+		if (src && dest) while (src.firstChild) dest.appendChild(src.firstChild);
+	}
+
+	const sections = form.querySelectorAll<HTMLFieldSetElement>("[data-section]");
+
+	// Show only the section for the chosen type. A disabled fieldset is skipped
+	// by validation and is not submitted, so hidden required fields never block.
+	form.addEventListener("change", (e) => {
+		const target = e.target as HTMLInputElement;
+		if (target.name !== "type") return;
+		rest.hidden = false;
+		for (const s of sections) {
+			const on = s.dataset.section === target.value;
+			s.hidden = !on;
+			s.disabled = !on;
+		}
+	});
+
+	const showError = (box: HTMLElement, msg: string) => {
+		box.textContent = msg;
+		box.hidden = !msg;
+	};
+
+	const labelFor = (el: Element): string => {
+		const group = el.closest(".cform__group");
+		const label = group?.querySelector(".cform__label");
+		return (label?.childNodes[0]?.textContent ?? "").trim();
+	};
+
+	// Step 1: check, then show the confirmation view
+	form.addEventListener("submit", (e) => {
+		e.preventDefault();
+		showError(errorBox, "");
+		if (!form.checkValidity()) {
+			const firstInvalid = form.querySelector<HTMLElement>(":invalid:not(fieldset)");
+			const name = firstInvalid ? labelFor(firstInvalid) : "";
+			showError(
+				errorBox,
+				name ? `「${name}」を入力または選択してください。` : "未入力の項目があります。",
+			);
+			firstInvalid?.focus();
+			return;
+		}
+		const data = new FormData(form);
+		if (!data.get("cf-turnstile-response")) {
+			showError(errorBox, "「ロボットではありません」の確認が終わるまで、少しお待ちください。");
+			return;
+		}
+
+		confirmList.replaceChildren();
+		const typeLabel = form.querySelector<HTMLInputElement>('input[name="type"]:checked')
+			?.nextElementSibling?.textContent;
+		const rows: Array<[string, string]> = [["お問い合わせの種類", typeLabel ?? ""]];
+		form.querySelectorAll<HTMLElement>(".fields > .cform__group").forEach((g) => {
+			if ((g.closest("fieldset[disabled]") as HTMLElement | null) !== null) return;
+			const label = (g.querySelector(".cform__label")?.childNodes[0]?.textContent ?? "").trim();
+			const inputs = g.querySelectorAll<HTMLInputElement>("input, select, textarea");
+			const values: string[] = [];
+			inputs.forEach((i) => {
+				if ((i.type === "radio" || i.type === "checkbox") && !i.checked) return;
+				if (i.value.trim()) values.push(i.value.trim());
+			});
+			rows.push([label, values.join("、") || "（未入力）"]);
+		});
+		for (const [k, v] of rows) {
+			const dt = document.createElement("dt");
+			dt.textContent = k;
+			const dd = document.createElement("dd");
+			dd.textContent = v;
+			confirmList.appendChild(dt);
+			confirmList.appendChild(dd);
+		}
+		form.hidden = true;
+		confirmBox.hidden = false;
+		confirmBox.focus();
+		confirmBox.scrollIntoView({ behavior: "smooth", block: "start" });
+	});
+
+	document.querySelector("[data-back]")!.addEventListener("click", () => {
+		confirmBox.hidden = true;
+		form.hidden = false;
+		form.scrollIntoView({ behavior: "smooth", block: "start" });
+	});
+
+	// Step 2: send
+	const sendBtn = document.querySelector<HTMLButtonElement>("[data-send]")!;
+	sendBtn.addEventListener("click", async () => {
+		showError(sendError, "");
+		sendBtn.disabled = true;
+		sendBtn.textContent = "送信しています…";
+		try {
+			const res = await fetch("/api/contact", { method: "POST", body: new FormData(form) });
+			const json = (await res.json().catch(() => ({}))) as {
+				ok?: boolean;
+				error?: string;
+				preview?: string;
+			};
+			if (!res.ok || !json.ok) throw new Error(json.error || "送信できませんでした。");
+			confirmBox.hidden = true;
+			doneBox.hidden = false;
+			const preview = document.querySelector<HTMLDetailsElement>("[data-preview]");
+			if (preview && json.preview) {
+				preview.hidden = false;
+				preview.querySelector("pre")!.textContent = json.preview;
+			}
+			doneBox.focus();
+			doneBox.scrollIntoView({ behavior: "smooth", block: "start" });
+		} catch (err) {
+			showError(
+				sendError,
+				`${(err as Error).message} お手数ですが、時間をおいてもう一度お試しいただくか、お電話でご連絡ください。`,
+			);
+			// The Turnstile token is single-use; get a fresh one for the retry
+			(window as unknown as { turnstile?: { reset: () => void } }).turnstile?.reset();
+		} finally {
+			sendBtn.disabled = false;
+			sendBtn.textContent = "送信する";
+		}
+	});
+</script>
+
+<style>
+	.ways {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--spacing-5);
+		margin-top: var(--spacing-10);
+	}
+
+	@media (max-width: 720px) {
+		.ways {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	.way {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--spacing-3);
+		padding: 1.5rem 1.625rem;
+		border-radius: 20px;
+	}
+
+	.way--tel {
+		background: #fde9ea;
+	}
+
+	.way--form {
+		background: var(--rk-green-soft);
+	}
+
+	.way__title {
+		font-size: 1.25rem;
+	}
+
+	.way__tel {
+		display: grid;
+		justify-items: center;
+		width: 100%;
+		min-height: 44px;
+		padding: 0.75rem 1rem;
+		border-radius: 999px;
+		background: #b9505b;
+		color: #fff;
+		text-decoration: none;
+	}
+
+	.way__tel:hover {
+		background: #a3434d;
+		color: #fff;
+	}
+
+	.way__tel-label {
+		font-size: 0.8125rem;
+	}
+
+	.way__tel-number {
+		font-size: 1.625rem;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		line-height: 1.3;
+	}
+
+	.way__btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		min-height: 3.5rem;
+		padding: 0.75rem 1rem;
+		border-radius: 999px;
+		background: #fff;
+		box-shadow: inset 0 0 0 2px var(--rk-green);
+		color: var(--rk-green);
+		font-size: 1.0625rem;
+		font-weight: 700;
+		text-decoration: none;
+	}
+
+	.way__note {
+		font-size: 0.9375rem;
+		line-height: 1.8;
+	}
+
+	.form-wrap {
+		margin-top: clamp(3rem, 2rem + 4vw, 4rem);
+	}
+
+	.form-title {
+		margin-bottom: var(--spacing-5);
+		font-size: clamp(1.5rem, 1.25rem + 1vw, 1.875rem);
+	}
+
+	.cform,
+	.confirm,
+	.done {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-6);
+		padding: clamp(1.25rem, 1rem + 2vw, 2rem);
+		border-radius: 24px;
+		background: #fff;
+		box-shadow: inset 0 0 0 1px var(--color-border);
+	}
+
+	.cform[hidden],
+	.confirm[hidden],
+	.done[hidden],
+	.cform__rest[hidden],
+	.section[hidden] {
+		display: none;
+	}
+
+	.cform__rest {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-6);
+	}
+
+	.cform__legend-note {
+		font-size: var(--font-size-sm);
+		color: var(--color-text-secondary);
+	}
+
+	fieldset {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	.cform__group {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-2);
+	}
+
+	.cform__label {
+		padding: 0;
+		font-weight: 700;
+		line-height: 1.6;
+	}
+
+	.cform__hint {
+		font-size: var(--font-size-xs);
+		font-weight: 400;
+		color: var(--color-text-secondary);
+	}
+
+	.req,
+	.opt {
+		display: inline-block;
+		margin-left: 0.375rem;
+		padding: 0 7px;
+		border-radius: 4px;
+		font-size: 0.6875rem;
+		font-weight: 700;
+		line-height: 1.25rem;
+		vertical-align: 0.1em;
+	}
+
+	.req {
+		background: #b9505b;
+		color: #fff;
+	}
+
+	.opt {
+		background: #ece4d8;
+		color: #5f5650;
+	}
+
+	.cform input[type="text"],
+	.cform input[type="tel"],
+	.cform input[type="email"],
+	.cform select,
+	.cform textarea {
+		width: 100%;
+		min-height: 48px;
+		padding: 0.625rem 0.875rem;
+		border: 1.5px solid #d8cbbb;
+		border-radius: 12px;
+		background: #fff;
+		color: var(--rk-ink);
+		font: inherit;
+		font-size: 1rem;
+	}
+
+	.cform textarea {
+		line-height: 1.7;
+		resize: vertical;
+	}
+
+	.cform input::placeholder {
+		color: #8a7c70;
+	}
+
+	.cform input:focus,
+	.cform select:focus,
+	.cform textarea:focus {
+		outline: 3px solid color-mix(in srgb, var(--rk-pink) 45%, transparent);
+		outline-offset: 1px;
+		border-color: var(--rk-pink);
+	}
+
+	.type-buttons {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--spacing-3);
+	}
+
+	@media (max-width: 560px) {
+		.type-buttons {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	.type-btn {
+		position: relative;
+	}
+
+	.type-btn input {
+		position: absolute;
+		opacity: 0;
+		inset: 0;
+	}
+
+	.type-btn span {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 56px;
+		padding: 0.5rem 0.75rem;
+		border-radius: 14px;
+		box-shadow: inset 0 0 0 1.5px #d8cbbb;
+		background: #fff;
+		font-weight: 700;
+		text-align: center;
+		cursor: pointer;
+	}
+
+	.type-btn input:checked + span {
+		background: var(--rk-pink-soft);
+		box-shadow: inset 0 0 0 2.5px #b9505b;
+		color: #8f3a44;
+	}
+
+	.type-btn input:focus-visible + span {
+		outline: 3px solid color-mix(in srgb, var(--rk-pink) 45%, transparent);
+		outline-offset: 2px;
+	}
+
+	.choices {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--spacing-2);
+	}
+
+	.check {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 44px;
+		padding: 0.375rem 0.875rem 0.375rem 0.625rem;
+		border-radius: 12px;
+		box-shadow: inset 0 0 0 1.5px #e3d8ca;
+		background: #fff;
+		cursor: pointer;
+		line-height: 1.5;
+	}
+
+	.check input {
+		flex: none;
+		width: 1.25rem;
+		height: 1.25rem;
+		margin: 0;
+		accent-color: #b9505b;
+	}
+
+	.check:has(input:checked) {
+		box-shadow: inset 0 0 0 2px #b9505b;
+		background: #fff8f7;
+	}
+
+	.check--privacy {
+		align-items: flex-start;
+		padding: 0.75rem 1rem;
+	}
+
+	.check--privacy input {
+		margin-top: 0.2rem;
+	}
+
+	.section {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-5);
+		padding: clamp(1.125rem, 1rem + 1vw, 1.5rem);
+		border-radius: 18px;
+	}
+
+	.section--family {
+		background: var(--rk-green-soft);
+	}
+
+	.section--partner {
+		background: var(--rk-blue-soft);
+	}
+
+	.section--contact {
+		padding: 0;
+	}
+
+	.section__title {
+		float: left;
+		width: 100%;
+		margin-bottom: var(--spacing-2);
+		font-family: var(--font-heading);
+		font-size: 1.1875rem;
+		font-weight: 700;
+	}
+
+	.section__lead {
+		clear: both;
+		font-size: 0.9375rem;
+		line-height: 1.8;
+	}
+
+	.fields {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-5);
+	}
+
+	.section--family .check,
+	.section--partner .check {
+		box-shadow: inset 0 0 0 1.5px #d6dccd;
+	}
+
+	.hp {
+		position: absolute;
+		left: -9999px;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+	}
+
+	.form-error {
+		padding: 0.75rem 1rem;
+		border-radius: 12px;
+		background: #fdecea;
+		color: #8f2f37;
+		font-weight: 700;
+		line-height: 1.7;
+	}
+
+	.form-error[hidden] {
+		display: none;
+	}
+
+	.submit-btn,
+	.back-btn {
+		min-height: 56px;
+		padding: 0.75rem 2rem;
+		border: 0;
+		border-radius: 999px;
+		font: inherit;
+		font-size: 1.0625rem;
+		font-weight: 700;
+		cursor: pointer;
+	}
+
+	.submit-btn {
+		background: #b9505b;
+		color: #fff;
+	}
+
+	.submit-btn:hover {
+		background: #a3434d;
+	}
+
+	.submit-btn:disabled {
+		background: #c9b8ad;
+		cursor: not-allowed;
+	}
+
+	.back-btn {
+		background: #fff;
+		box-shadow: inset 0 0 0 2px #d8cbbb;
+		color: var(--rk-ink);
+	}
+
+	.cform > .cform__rest > .submit-btn {
+		align-self: center;
+		width: min(100%, 22rem);
+	}
+
+	.confirm__title,
+	.done__title {
+		font-size: 1.25rem;
+		line-height: 1.6;
+	}
+
+	.confirm__list {
+		display: grid;
+		grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr);
+		margin: 0;
+		border-top: 1px solid var(--color-border);
+	}
+
+	.confirm__list :global(dt),
+	.confirm__list :global(dd) {
+		margin: 0;
+		padding: 0.625rem 0.5rem;
+		border-bottom: 1px solid var(--color-border);
+		line-height: 1.7;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+
+	.confirm__list :global(dt) {
+		font-weight: 700;
+		color: var(--color-text-secondary);
+	}
+
+	@media (max-width: 560px) {
+		.confirm__list {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.confirm__list :global(dt) {
+			padding-bottom: 0;
+			border-bottom: 0;
+		}
+	}
+
+	.confirm__actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--spacing-3);
+	}
+
+	.done {
+		background: var(--rk-green-soft);
+		box-shadow: none;
+	}
+
+	.done__preview {
+		padding: 0.75rem 1rem;
+		border-radius: 12px;
+		background: #fff;
+		font-size: var(--font-size-sm);
+	}
+
+	.done__preview summary {
+		min-height: 44px;
+		display: flex;
+		align-items: center;
+		font-weight: 700;
+		cursor: pointer;
+	}
+
+	.done__preview pre {
+		white-space: pre-wrap;
+		font-family: var(--font-body);
+		line-height: 1.7;
+	}
+
+	.notes {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-2);
+		margin-top: var(--spacing-8);
+		font-size: 0.875rem;
+		line-height: 1.8;
+		/* 5.9:1 on the page background */
+		color: #5f5650;
+	}
+
+	.notes a {
+		color: #8f3a44;
+	}
+
+	.office {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-1);
+		margin-top: var(--spacing-10);
+		padding-top: var(--spacing-6);
+		border-top: 1px solid var(--color-border);
+		font-size: 0.9375rem;
+	}
+
+	.office__name {
+		font-size: 1.125rem;
+	}
+</style>

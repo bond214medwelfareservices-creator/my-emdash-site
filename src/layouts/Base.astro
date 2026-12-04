@@ -180,7 +180,7 @@ const year = new Date().getFullYear();
 							</a>
 						)
 					}
-					<a href="#contact" class="btn btn--sm header-contact">ご相談・お問い合わせ</a>
+					<a href="/contact" class="btn btn--sm header-contact">ご相談・お問い合わせ</a>
 				</div>
 			</div>
 		</header>
@@ -231,6 +231,7 @@ const year = new Date().getFullYear();
 							<span class="site-footer__tel-number">{STATION.tel}</span>
 						</span>
 					</a>
+					<a href="/contact" class="site-footer__form">フォームでのお問い合わせ（24時間受付）→</a>
 				</div>
 				<dl class="site-footer__info">
 					<div>
@@ -1048,6 +1049,20 @@ const year = new Date().getFullYear();
 
 			.site-footer__tel:hover {
 				background: var(--color-brand-hover);
+			}
+
+			.site-footer__form {
+				display: flex;
+				align-items: center;
+				width: fit-content;
+				min-height: 44px;
+				margin-top: var(--spacing-3);
+				font-weight: 700;
+				color: var(--rk-ink);
+				text-decoration: underline;
+				text-decoration-color: var(--rk-pink);
+				text-decoration-thickness: 2px;
+				text-underline-offset: 5px;
 			}
 
 			.site-footer__tel > svg {
