@@ -3,7 +3,6 @@ import { env } from "cloudflare:workers";
 import Base from "../layouts/Base.astro";
 import Breadcrumb from "../components/page/Breadcrumb.astro";
 import PageHead from "../components/page/PageHead.astro";
-import Tbd from "../components/page/Tbd.astro";
 import { STATION } from "../utils/station";
 import { isReviewHost } from "../utils/review";
 import {
@@ -64,7 +63,7 @@ const fieldId = (f: Field) => `fld-${f.name}`;
 				<h2 class="way__title">フォーム</h2>
 				<a class="way__btn" href="#form">フォームに入力する ↓</a>
 				<p class="way__note">
-					24時間受け付けています。お返事は営業時間内にいたします。<Tbd text="【要確認：お返事までの目安】" />
+					24時間受け付けています。お返事は営業日に順番にいたします。数日から1週間ほどお時間をいただく場合があります。
 				</p>
 			</div>
 		</section>
@@ -118,11 +117,13 @@ const fieldId = (f: Field) => `fld-${f.name}`;
 					</fieldset>
 
 					<div class="cform__group cform__privacy">
+						<p class="cform__privacy-note">
+							お預かりした個人情報は、<a href="/privacy" target="_blank" rel="noopener">個人情報保護方針</a>（新しいタブで開きます）に沿って取り扱います。
+						</p>
 						<label class="check check--privacy">
 							<input type="checkbox" name="privacy" value="agree" required />
 							<span>
 								個人情報の取り扱いに同意する <span class="req">必須</span>
-								<Tbd text="【要確認：プライバシーポリシーのページ】" />
 							</span>
 						</label>
 					</div>
@@ -180,8 +181,9 @@ const fieldId = (f: Field) => `fld-${f.name}`;
 
 		<section class="frame notes" aria-label="ご注意">
 			<p>
-				※フォームは緊急のご連絡には対応していません。お急ぎの場合はお電話ください。<Tbd text="【要確認：営業時間外・緊急時の対応】" />
+				※このフォームは、はじめてご相談される方の窓口です。緊急のご連絡には対応していません。体調の急変など緊急の場合は、主治医または救急（119番）へご連絡ください。
 			</p>
+			<p>※ご利用中の方は、いつもの連絡方法でご連絡ください。</p>
 			<p>※採用についてのお問い合わせは、<a href="/recruit">採用ページ</a>をご覧ください。</p>
 		</section>
 
@@ -693,6 +695,16 @@ const fieldId = (f: Field) => `fld-${f.name}`;
 	.check:has(input:checked) {
 		box-shadow: inset 0 0 0 2px #b9505b;
 		background: #fff8f7;
+	}
+
+	.cform__privacy-note {
+		font-size: 0.9375rem;
+		line-height: 1.8;
+	}
+
+	.cform__privacy-note a {
+		color: #8f3a44;
+		font-weight: 700;
 	}
 
 	.check--privacy {

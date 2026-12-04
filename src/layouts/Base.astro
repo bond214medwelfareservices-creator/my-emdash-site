@@ -279,6 +279,10 @@ const year = new Date().getFullYear();
 							}
 						</ul>
 					</nav>
+					<p class="site-footer__policy">
+						<a href="/contact">お問い合わせ</a>
+						<a href="/privacy">個人情報保護方針</a>
+					</p>
 					<p class="site-footer__meta">{`© ${year} ${STATION.operator}`}</p>
 				</div>
 			</div>
@@ -1135,6 +1139,24 @@ const year = new Date().getFullYear();
 			.site-footer__links a:hover {
 				color: var(--color-text);
 				text-decoration: underline;
+			}
+
+			.site-footer__policy {
+				display: flex;
+				flex-wrap: wrap;
+				gap: var(--spacing-1) var(--spacing-4);
+				font-size: var(--font-size-xs);
+			}
+
+			.site-footer__policy a {
+				display: inline-flex;
+				align-items: center;
+				min-height: 44px;
+				color: var(--color-text-secondary);
+			}
+
+			.site-footer__policy a:hover {
+				color: var(--color-text);
 			}
 
 			.site-footer__meta {

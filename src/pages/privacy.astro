@@ -1,0 +1,217 @@
+---
+import Base from "../layouts/Base.astro";
+import Breadcrumb from "../components/page/Breadcrumb.astro";
+import PageHead from "../components/page/PageHead.astro";
+import Tbd from "../components/page/Tbd.astro";
+import { STATION } from "../utils/station";
+
+/* 制定日。mainに入れる日の日付を入れる。 */
+const ESTABLISHED = "2026年【要確認】月【要確認】日";
+
+type Section = {
+	title: string;
+	paragraphs?: string[];
+	items?: string[];
+	after?: string[];
+};
+
+const sections: Section[] = [
+	{
+		title: "1. 集める情報",
+		items: [
+			"ホームページのお問い合わせフォーム：お名前、ふりがな、電話番号、メールアドレス、お問い合わせの内容、お子さんの年齢・お住まいの地域・通院の状況など、ご相談に必要な範囲の情報",
+			"訪問看護のご利用にあたって：ご本人とご家族の氏名・連絡先、心身の状態、医療機関からの指示書の内容など、サービスの提供に必要な情報",
+		],
+	},
+	{
+		title: "2. 使う目的",
+		items: [
+			"お問い合わせへのお返事や、ご相談の対応",
+			"訪問看護サービスの提供、医療機関・関係機関との連携",
+			"医療保険などの請求事務",
+			"サービスの質の向上や、職員の研修（個人が特定できない形で行います）",
+		],
+		after: ["この目的の範囲を超えて使うことはありません。"],
+	},
+	{
+		title: "3. 第三者への提供",
+		paragraphs: ["ご本人の同意なしに、個人情報を第三者に提供することはありません。ただし、次の場合を除きます。"],
+		items: [
+			"法令に基づく場合",
+			"人の生命・身体の保護のために必要で、ご本人の同意を得ることが難しい場合",
+			"子どもの健全な育成のために特に必要で、ご本人の同意を得ることが難しい場合",
+			"国や自治体などの法令に基づく事務に協力する必要がある場合",
+		],
+	},
+	{
+		title: "4. 外部サービスの利用",
+		paragraphs: [
+			"ホームページの運営、フォームの受信、迷惑送信の防止のため、Cloudflare社（アメリカ）などのクラウドサービスを利用しています。お問い合わせの内容は、これらのサービスを通じて私たちのメールに届きます。各社とは適切な安全管理のもとで利用しています。",
+		],
+	},
+	{
+		title: "5. 安全な管理",
+		paragraphs: ["個人情報の漏えいや紛失を防ぐため、職員への教育、アクセスの制限など、必要な対策を行います。"],
+	},
+	{
+		title: "6. 開示・訂正・利用停止のご請求",
+		paragraphs: [
+			"ご本人またはご家族から、ご自身の個人情報の開示・訂正・利用停止などのご請求があった場合は、ご本人であることを確認したうえで、法令に従って対応します。",
+		],
+	},
+];
+
+const pageTitle = `個人情報保護方針｜${STATION.name}`;
+const description =
+	"訪問看護ステーション りんく（合同会社Bond）の個人情報保護方針です。お預かりする個人情報の取り扱いについてご説明します。";
+---
+
+<Base title={pageTitle} description={description}>
+	<div class="subpage">
+		<Breadcrumb current="個人情報保護方針" />
+		<PageHead eyebrow="PRIVACY POLICY" title="個人情報保護方針" />
+
+		<article class="frame policy">
+			<p class="policy__intro">
+				{STATION.operator}（以下「私たち」）は、{STATION.name}の運営にあたり、ご利用者さま・ご家族さま・関係機関の皆さまからお預かりする個人情報を大切に扱います。個人情報保護法などの法令や、国の指針（医療・介護関係事業者における個人情報の適切な取扱いのためのガイダンス）を守り、次のとおり取り扱います。
+			</p>
+
+			{
+				sections.map((s) => (
+					<section class="policy__section">
+						<h2 class="policy__title">{s.title}</h2>
+						{s.paragraphs?.map((p) => <p>{p}</p>)}
+						{s.items && (
+							<ul>
+								{s.items.map((i) => (
+									<li>{i}</li>
+								))}
+							</ul>
+						)}
+						{s.after?.map((p) => <p>{p}</p>)}
+					</section>
+				))
+			}
+
+			<section class="policy__section">
+				<h2 class="policy__title">7. お問い合わせ窓口</h2>
+				<dl class="policy__contact">
+					<div>
+						<dt>窓口</dt>
+						<dd>{STATION.name}（{STATION.operator}）</dd>
+					</div>
+					<div>
+						<dt>住所</dt>
+						<dd>〒{STATION.postalCode} {STATION.address}</dd>
+					</div>
+					<div>
+						<dt>電話</dt>
+						<dd><a href={`tel:${STATION.telHref}`}>{STATION.tel}</a>（月〜金 9時〜18時）</dd>
+					</div>
+					<div>
+						<dt>メール</dt>
+						<dd><a href="mailto:contact@bond214.co.jp">contact@bond214.co.jp</a></dd>
+					</div>
+				</dl>
+			</section>
+
+			<section class="policy__section">
+				<h2 class="policy__title">8. 改定</h2>
+				<p>この方針は、必要に応じて見直します。変更した場合は、このページでお知らせします。</p>
+			</section>
+
+			<footer class="policy__sign">
+				<p>制定日：<Tbd text={ESTABLISHED} /></p>
+				<p>{STATION.operator}　代表社員　岩澤竜弥</p>
+			</footer>
+		</article>
+	</div>
+</Base>
+
+<style>
+	.policy {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-8);
+		max-width: calc(46rem + 2 * var(--frame-padding));
+		margin-top: var(--spacing-8);
+		margin-inline: auto;
+		line-height: 1.95;
+	}
+
+	.policy__intro {
+		padding: 1.25rem 1.5rem;
+		border-radius: 20px;
+		background: #fff;
+		box-shadow: inset 0 0 0 1px var(--color-border);
+	}
+
+	.policy__section {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-3);
+	}
+
+	.policy__title {
+		position: relative;
+		padding-left: 0.875rem;
+		font-size: 1.1875rem;
+		line-height: 1.6;
+	}
+
+	.policy__title::before {
+		content: "";
+		position: absolute;
+		left: 0;
+		top: 0.3em;
+		bottom: 0.3em;
+		width: 4px;
+		border-radius: 4px;
+		background: var(--rk-pink);
+	}
+
+	.policy__section ul {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-2);
+		margin: 0;
+		padding-left: 1.4em;
+	}
+
+	.policy__contact {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-2);
+		margin: 0;
+		padding: 1.125rem 1.375rem;
+		border-radius: 18px;
+		background: var(--rk-green-soft);
+	}
+
+	.policy__contact div {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1rem;
+	}
+
+	.policy__contact dt {
+		min-width: 3.5em;
+		font-weight: 700;
+	}
+
+	.policy__contact dd {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.policy__contact a {
+		color: inherit;
+	}
+
+	.policy__sign {
+		padding-top: var(--spacing-5);
+		border-top: 1px solid var(--color-border);
+		text-align: right;
+		font-size: 0.9375rem;
+	}
+</style>
