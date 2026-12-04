@@ -6,10 +6,10 @@
 
 export type InquiryType = "family" | "partner" | "other";
 
-export const INQUIRY_TYPES: Array<{ value: InquiryType; label: string; subject: string; notify: boolean }> = [
-	{ value: "family", label: "ご利用のご相談", subject: "【ご利用のご相談】", notify: true },
-	{ value: "partner", label: "関係機関の方から", subject: "【関係機関】", notify: true },
-	{ value: "other", label: "その他", subject: "【その他】", notify: false },
+export const INQUIRY_TYPES: Array<{ value: InquiryType; label: string; subject: string }> = [
+	{ value: "family", label: "ご利用のご相談", subject: "【ご利用のご相談】" },
+	{ value: "partner", label: "関係機関の方から", subject: "【関係機関】" },
+	{ value: "other", label: "その他", subject: "【その他】" },
 ];
 
 export type FieldKind = "text" | "tel" | "email" | "textarea" | "select" | "radio" | "checkbox";

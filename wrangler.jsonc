@@ -32,10 +32,24 @@
 			"id": "b1a100c0a9a9471a9e048496459a4766",
 		},
 	],
+	// Contact form mail (Cloudflare Email Sending). The binding can only send
+	// to contact@bond214.co.jp, a verified destination address (free).
+	"send_email": [
+		{
+			"name": "EMAIL",
+			"destination_address": "contact@bond214.co.jp",
+		},
+	],
 	// Preview deployments (non-production branches). Bindings are not
 	// inherited from the top level, so each one is repeated here. Previews
 	// share the production database and media bucket.
 	"previews": {
+		"send_email": [
+			{
+				"name": "EMAIL",
+				"destination_address": "contact@bond214.co.jp",
+			},
+		],
 		"d1_databases": [
 			{
 				"binding": "DB",
