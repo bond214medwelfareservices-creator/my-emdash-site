@@ -11,7 +11,7 @@ interface Props {
 // 本番では【要確認】の部分を出さない（確認用ページでだけラベル表示）
 const review = isReviewHost(Astro.url);
 const text = review ? Astro.props.text : stripTbd(Astro.props.text);
-const parts = text.split(/(【要確認[：:][^】]*】)/).filter(Boolean);
+const parts = text.split(/(【要確認(?:[：:][^】]*)?】)/).filter(Boolean);
 ---
 
 {

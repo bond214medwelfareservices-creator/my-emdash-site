@@ -9,7 +9,7 @@ export function isReviewHost(url: URL): boolean {
 	return host === "localhost" || host === "127.0.0.1" || host.includes("-my-emdash-site.");
 }
 
-const TBD = /【要確認[：:][^】]*】/g;
+const TBD = /【要確認(?:[：:][^】]*)?】/g;
 
 /** 【要確認：…】を取り除いた文字列。本番表示用。 */
 export function stripTbd(text: string): string {
