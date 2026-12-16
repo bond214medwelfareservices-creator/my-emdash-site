@@ -4,11 +4,12 @@
  * 入力チェック・メール本文づくりの両方で使う。項目を変えるときはここだけ直す。
  */
 
-export type InquiryType = "family" | "partner" | "other";
+export type InquiryType = "family" | "partner" | "sales" | "other";
 
 export const INQUIRY_TYPES: Array<{ value: InquiryType; label: string; subject: string }> = [
 	{ value: "family", label: "ご利用のご相談", subject: "【ご利用のご相談】" },
 	{ value: "partner", label: "関係機関の方から", subject: "【関係機関】" },
+	{ value: "sales", label: "営業・ご提案", subject: "【営業・ご提案】" },
 	{ value: "other", label: "その他", subject: "【その他】" },
 ];
 
@@ -110,6 +111,11 @@ export const PARTNER_FIELDS: Field[] = [
 	{ name: "p_background", label: "りんくに期待する支援・ご相談の背景", kind: "textarea", maxLength: 2000 },
 ];
 
+/** 営業・ご提案 */
+export const SALES_FIELDS: Field[] = [
+	{ name: "s_company", label: "会社名", kind: "text", required: true, autocomplete: "organization", maxLength: 100 },
+];
+
 /** 【共通】ご連絡先 */
 export const CONTACT_FIELDS: Field[] = [
 	{ name: "name", label: "お名前", kind: "text", required: true, autocomplete: "name", maxLength: 50 },
@@ -123,12 +129,14 @@ export const CONTACT_FIELDS: Field[] = [
 export function fieldsFor(type: InquiryType): Field[] {
 	if (type === "family") return [...FAMILY_FIELDS, ...CONTACT_FIELDS];
 	if (type === "partner") return [...PARTNER_FIELDS, ...CONTACT_FIELDS];
+	if (type === "sales") return [...SALES_FIELDS, ...CONTACT_FIELDS];
 	return CONTACT_FIELDS;
 }
 
 export const SECTION_TITLES: Record<InquiryType, string | null> = {
 	family: "お子さん（ご本人）について",
 	partner: "ご所属とご用件",
+	sales: null,
 	other: null,
 };
 

@@ -10,6 +10,7 @@ import {
 	FAMILY_FIELDS,
 	INQUIRY_TYPES,
 	PARTNER_FIELDS,
+	SALES_FIELDS,
 	type Field,
 } from "../utils/contact-form";
 
@@ -58,6 +59,9 @@ const fieldId = (f: Field) => `fld-${f.name}`;
 					<span class="way__tel-number">{STATION.tel}</span>
 				</a>
 				<p class="way__note">{STATION.hoursLabel.replace("9:00〜18:00", "9時〜18時")}</p>
+				<p class="way__sales">
+					お電話は、ご利用のご相談・関係機関の方からのご連絡専用です。営業・ご提案は<a href="#form">フォーム</a>からお送りください。
+				</p>
 			</div>
 			<div class="way way--form">
 				<h2 class="way__title">フォーム</h2>
@@ -109,6 +113,14 @@ const fieldId = (f: Field) => `fld-${f.name}`;
 							お子さんのお名前など、個人が特定できる情報はフォームに書かず、お電話でお伝えください。
 						</p>
 						<div class="fields" data-fields="partner"></div>
+					</fieldset>
+
+					<fieldset class="section section--sales" data-section="sales" disabled hidden>
+						<legend class="sr-only">営業・ご提案</legend>
+						<p class="section__lead">
+							営業・ご提案は、内容を確認のうえ、必要な場合のみこちらからご連絡いたします。お電話でのご案内はご遠慮ください。
+						</p>
+						<div class="fields" data-fields="sales"></div>
 					</fieldset>
 
 					<fieldset class="section section--contact">
@@ -201,6 +213,7 @@ const fieldId = (f: Field) => `fld-${f.name}`;
 				[
 					["family", FAMILY_FIELDS],
 					["partner", PARTNER_FIELDS],
+					["sales", SALES_FIELDS],
 					["contact", CONTACT_FIELDS],
 				] as const
 			).map(([group, fields]) => (
@@ -286,7 +299,7 @@ const fieldId = (f: Field) => `fld-${f.name}`;
 	const templates = document.getElementById("field-templates") as HTMLTemplateElement;
 
 	// Move the server-rendered fields into their sections
-	for (const group of ["family", "partner", "contact"]) {
+	for (const group of ["family", "partner", "sales", "contact"]) {
 		const src = templates.content.querySelector(`[data-template="${group}"]`);
 		const dest = form.querySelector(`[data-fields="${group}"]`);
 		if (src && dest) while (src.firstChild) dest.appendChild(src.firstChild);
@@ -493,6 +506,19 @@ const fieldId = (f: Field) => `fld-${f.name}`;
 		text-decoration: none;
 	}
 
+	.way__sales {
+		padding: 0.75rem 1rem;
+		border-radius: 12px;
+		background: #f6efe4;
+		font-size: 0.875rem;
+		line-height: 1.75;
+	}
+
+	.way__sales a {
+		color: #8f3a44;
+		font-weight: 700;
+	}
+
 	.way__note {
 		font-size: 0.9375rem;
 		line-height: 1.8;
@@ -620,7 +646,7 @@ const fieldId = (f: Field) => `fld-${f.name}`;
 
 	.type-buttons {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--spacing-3);
 	}
 
@@ -730,6 +756,10 @@ const fieldId = (f: Field) => `fld-${f.name}`;
 
 	.section--partner {
 		background: var(--rk-blue-soft);
+	}
+
+	.section--sales {
+		background: #f6efe4;
 	}
 
 	.section--contact {
