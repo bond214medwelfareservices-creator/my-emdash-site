@@ -320,6 +320,17 @@ const fieldId = (f: Field) => `fld-${f.name}`;
 		}
 	});
 
+	// /contact?type=family#form のように種類を指定して来たら、その種類を選んだ状態にする
+	// （記事のお問い合わせボックスの「ご家族の方はこちら」「関係機関の方はこちら」から）
+	const presetType = new URLSearchParams(location.search).get("type");
+	const presetInput = presetType
+		? form.querySelector<HTMLInputElement>(`input[name="type"][value="${CSS.escape(presetType)}"]`)
+		: null;
+	if (presetInput) {
+		presetInput.checked = true;
+		presetInput.dispatchEvent(new Event("change", { bubbles: true }));
+	}
+
 	const showError = (box: HTMLElement, msg: string) => {
 		box.textContent = msg;
 		box.hidden = !msg;

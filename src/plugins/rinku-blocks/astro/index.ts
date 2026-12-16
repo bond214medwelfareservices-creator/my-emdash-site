@@ -1,4 +1,5 @@
 import Voice from "./Voice.astro";
+import ChildVoice from "./ChildVoice.astro";
 import Point from "./Point.astro";
 import Cards from "./Cards.astro";
 import Marker from "./Marker.astro";
@@ -9,6 +10,7 @@ import Help from "./Help.astro";
 // This export name is required by EmDash
 export const blockComponents = {
 	rinkuVoice: Voice,
+	rinkuChildVoice: ChildVoice,
 	rinkuPoint: Point,
 	rinkuCards: Cards,
 	rinkuMarker: Marker,

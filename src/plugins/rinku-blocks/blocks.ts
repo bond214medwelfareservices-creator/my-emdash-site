@@ -23,6 +23,20 @@ export const RINKU_BLOCKS: PortableTextBlockConfig[] = [
 		],
 	},
 	{
+		type: "rinkuChildVoice",
+		label: "装飾E 吹き出し（子どもの言葉）",
+		description: "1行ずつ、子どもアイコン付きの淡い水色の吹き出しにします",
+		category: CATEGORY,
+		fields: [
+			{
+				type: "text_input",
+				action_id: "lines",
+				label: "せりふ（1行に1つ）",
+				multiline: true,
+			},
+		],
+	},
+	{
 		type: "rinkuPoint",
 		label: "装飾B ポイント囲み",
 		description: "淡い緑の囲み。「- 」で始まる行は箇条書きになります",

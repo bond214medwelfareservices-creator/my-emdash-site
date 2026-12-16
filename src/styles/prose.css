@@ -188,7 +188,8 @@
 
 	/* EmDash's table block reads these for its header row and stripes */
 	.prose .emdash-table-wrapper {
-		--color-surface: var(--color-fill);
+		/* 見出し行は装飾B（ポイント囲み）と同じ淡い緑 */
+		--color-surface: #eaf2e1;
 		--color-bg-subtle: color-mix(in srgb, var(--color-fill) 50%, transparent);
 	}
 
