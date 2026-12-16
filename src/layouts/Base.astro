@@ -231,6 +231,9 @@ const year = new Date().getFullYear();
 							<span class="site-footer__tel-number">{STATION.tel}</span>
 						</span>
 					</a>
+					<p class="site-footer__tel-note">
+						この電話番号は、ご利用者さま・関係機関の方専用です。営業・ご提案は<a href="/contact#form">お問い合わせフォーム</a>からお送りください。
+					</p>
 					<a href="/contact" class="site-footer__form">フォームでのお問い合わせ（24時間受付）→</a>
 				</div>
 				<dl class="site-footer__info">
@@ -239,7 +242,7 @@ const year = new Date().getFullYear();
 						<dd>〒{STATION.postalCode}<br />{STATION.address}</dd>
 					</div>
 					<div>
-						<dt>電話</dt>
+						<dt>電話（ご利用者さま・関係機関専用）</dt>
 						<dd><a href={`tel:${STATION.telHref}`}>{STATION.tel}</a></dd>
 					</div>
 					<div>
@@ -1053,6 +1056,21 @@ const year = new Date().getFullYear();
 
 			.site-footer__tel:hover {
 				background: var(--color-brand-hover);
+			}
+
+			.site-footer__tel-note {
+				max-width: 26rem;
+				margin-top: var(--spacing-3);
+				padding: 0.625rem 0.875rem;
+				border-radius: 12px;
+				background: #f8f2e8;
+				font-size: var(--font-size-xs);
+				line-height: 1.75;
+			}
+
+			.site-footer__tel-note a {
+				color: #8f3a44;
+				font-weight: 700;
 			}
 
 			.site-footer__form {
