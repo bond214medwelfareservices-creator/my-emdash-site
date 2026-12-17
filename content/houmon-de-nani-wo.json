@@ -539,7 +539,8 @@
   {
    "_type": "rinkuChildVoice",
    "_key": "k98",
-   "lines": "（架空の例）「ここはね、こうやるとうまくいくんだよ」"
+   "lines": "（架空の例）「ここはね、こうやるとうまくいくんだよ」",
+   "icon": "blue"
   },
   {
    "_type": "rinkuMarker",

@@ -1,11 +1,16 @@
 ---
 /**
  * 装飾E：吹き出し（子どもの言葉）。装飾Aと同じ形で、色とアイコンだけ変える。
- * アイコンは public/images/icon-child.webp。画像がまだ無くても、
- * 淡い水色の丸が表示されるように背景として敷く。
+ * アイコンは public/images/icon-child.webp（緑の服）か icon-child-blue.webp（青い服）。
+ * 画像がまだ無くても、淡い水色の丸が表示されるように背景として敷く。
  */
 import { inline } from "./inline";
-const { node } = Astro.props as { node: { lines?: string } };
+const { node } = Astro.props as { node: { lines?: string; icon?: string } };
+const ICONS: Record<string, string> = {
+	green: "/images/icon-child.webp",
+	blue: "/images/icon-child-blue.webp",
+};
+const icon = ICONS[node.icon ?? ""] ?? ICONS.green;
 const lines = (node.lines ?? "")
 	.split(/\r?\n/)
 	.map((l) => l.trim())
@@ -15,7 +20,11 @@ const lines = (node.lines ?? "")
 {
 	lines.length > 0 && (
 		<figure class="rk-child">
-			<span class="rk-child__icon" aria-hidden="true" />
+			<span
+				class="rk-child__icon"
+				aria-hidden="true"
+				style={`background-image: url("${icon}")`}
+			/>
 			<figcaption class="rk-child__label">子どもの言葉</figcaption>
 			<div class="rk-child__bubbles">
 				{lines.map((l) => (
@@ -40,7 +49,7 @@ const lines = (node.lines ?? "")
 		width: 4rem;
 		height: 4rem;
 		border-radius: 50%;
-		background: #dcecf4 url("/images/icon-child.webp") center / cover no-repeat;
+		background: #dcecf4 center / cover no-repeat;
 	}
 
 	/* Screen-reader context only; the icon carries it visually */

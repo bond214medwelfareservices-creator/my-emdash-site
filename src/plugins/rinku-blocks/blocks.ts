@@ -34,6 +34,15 @@ export const RINKU_BLOCKS: PortableTextBlockConfig[] = [
 				label: "せりふ（1行に1つ）",
 				multiline: true,
 			},
+			{
+				type: "select",
+				action_id: "icon",
+				label: "子どもアイコン（選ばなければ緑の服）",
+				options: [
+					{ label: "緑の服", value: "green" },
+					{ label: "青い服", value: "blue" },
+				],
+			},
 		],
 	},
 	{
