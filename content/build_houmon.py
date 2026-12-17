@@ -42,8 +42,18 @@ def sentences(text):
 
 
 def p(*texts):
-    """段落。1文ごとに別の行（ブロック）にする。"""
-    return [block(s) for t in texts for s in sentences(t)]
+    """段落（原稿の1段落＝1ブロック）。段落の中は1文ごとに改行する（まとめ記事①と同じ形）。"""
+    out = []
+    for t in texts:
+        b = block("")
+        spans = []
+        for i, s in enumerate(sentences(t)):
+            if i:
+                spans.append({"_type": "span", "_key": key(), "text": "\n", "marks": []})
+            spans.append({"_type": "span", "_key": key(), "text": s, "marks": []})
+        b["children"] = spans
+        out.append(b)
+    return out
 
 
 def h2(t):
@@ -97,7 +107,7 @@ body = [
         "- 1回の訪問で、どんなことをしているか",
         "- 最初は遊びから入る理由と、そこから「できること」を一緒に探していく流れ",
         "- ご家族のお話を聞き、学校や関係機関とつなぐ役割も担っていること",
-    ]), title="この記事でわかること"),
+    ]), title="📖 この記事でわかること"),
 
     # 1章
     *h2("1. はじめに。訪問看護って、家に来て何をするの？"),
@@ -258,8 +268,8 @@ body = [
         "利用すると、どんなふうに関わってもらえる？"),
     *p("といったことを、おたずねいただけます。",
        "本格的な支援は、ご契約をして訪問が始まってからになります。"),
-    *custom("rinkuContact", familyUrl="/contact?type=family#form",
-            partnerUrl="/contact?type=partner#form", formUrl="/contact#form"),
+    *custom("rinkuContact", familyUrl="/#flow",
+            partnerUrl="/#partners", formUrl="/contact#form"),
     *p("夜や土日祝日など、営業時間外は、お問い合わせフォームからご連絡ください。",
        "書ける範囲でかまいません。お電話をご希望の時間帯があれば、あわせてお書きください。",
        "翌営業日以降、営業時間内に、こちらからお電話をさしあげます。ご希望の時間帯にできるだけ合わせます。",
