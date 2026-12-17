@@ -1,0 +1,52 @@
+---
+/**
+ * 記事の挿絵。画像は src/assets/posts/<記事のスラッグ>/<名前>.(webp|png|jpg) に置く。
+ * ブロックの file には「<記事のスラッグ>/<名前>」を拡張子なしで入れる。
+ * ファイルがまだ無いときは何も表示しない（HTMLのコメントで場所だけ残す）。
+ */
+import type { ImageMetadata } from "astro";
+
+const IMAGES = import.meta.glob<{ default: ImageMetadata }>(
+	"/src/assets/posts/**/*.{webp,png,jpg,jpeg}",
+	{ eager: true },
+);
+
+const { node } = Astro.props as { node: { file?: string; alt?: string } };
+const name = (node.file ?? "").trim().replace(/^\/+|\.(webp|png|jpe?g)$/gi, "");
+const found = name
+	? Object.entries(IMAGES).find(([path]) =>
+			path.replace(/^\/src\/assets\/posts\//, "").replace(/\.[^.]+$/, "") === name,
+		)?.[1].default
+	: undefined;
+const comment = `<!-- 挿絵（未配置）：src/assets/posts/${name}.webp -->`;
+---
+
+{
+	found ? (
+		<figure class="rk-illust">
+			<img
+				src={found.src}
+				width={found.width}
+				height={found.height}
+				alt={node.alt ?? ""}
+				loading="lazy"
+				decoding="async"
+			/>
+		</figure>
+	) : (
+		<Fragment set:html={comment} />
+	)
+}
+
+<style>
+	.rk-illust {
+		margin: 2rem 0;
+	}
+
+	.rk-illust img {
+		display: block;
+		width: 100%;
+		height: auto;
+		border-radius: 18px;
+	}
+</style>

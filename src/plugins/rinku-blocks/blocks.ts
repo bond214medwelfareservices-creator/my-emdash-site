@@ -85,7 +85,13 @@ export const RINKU_BLOCKS: PortableTextBlockConfig[] = [
 		description: "1文に、文字の下半分だけの淡い黄色マーカーを引きます",
 		category: CATEGORY,
 		fields: [
-			{ type: "text_input", action_id: "text", label: "文", multiline: true },
+			{
+				type: "text_input",
+				action_id: "before",
+				label: "マーカーの前の文字（文の途中から引くとき。なくてもよい）",
+				multiline: true,
+			},
+			{ type: "text_input", action_id: "text", label: "マーカーを引く文", multiline: true },
 		],
 	},
 	{
@@ -114,6 +120,27 @@ export const RINKU_BLOCKS: PortableTextBlockConfig[] = [
 				action_id: "partnerUrl",
 				label: "「関係機関の方はこちら」のリンク先（空ならボタンを出さない）",
 			},
+			{
+				type: "text_input",
+				action_id: "formUrl",
+				label: "「お問い合わせフォーム」のリンク先（空ならボタンを出さない）",
+			},
+		],
+	},
+	{
+		type: "rinkuIllust",
+		label: "挿絵",
+		description:
+			"src/assets/posts/ に置いた挿絵を表示します。ファイルがまだ無いときは何も表示しません",
+		category: CATEGORY,
+		fields: [
+			{
+				type: "text_input",
+				action_id: "file",
+				label: "ファイル名（拡張子なし）",
+				placeholder: "houmon-de-nani-wo/illust-2",
+			},
+			{ type: "text_input", action_id: "alt", label: "代替テキスト", multiline: true },
 		],
 	},
 	{

@@ -1,11 +1,14 @@
 ---
 /** 装飾G：お問い合わせボックス。事業所情報は src/utils/station.ts から入る */
 import { STATION } from "../../../utils/station";
-const { node } = Astro.props as { node: { familyUrl?: string; partnerUrl?: string } };
+const { node } = Astro.props as {
+	node: { familyUrl?: string; partnerUrl?: string; formUrl?: string };
+};
 const SAFE = /^(\/|#|https?:\/\/)/;
 const buttons = [
 	{ label: "ご家族の方はこちら", sub: "利用のご相談", href: node.familyUrl },
 	{ label: "関係機関の方はこちら", sub: "ご紹介・連携のご相談", href: node.partnerUrl },
+	{ label: "お問い合わせフォーム", sub: "24時間受け付けています", href: node.formUrl },
 ].filter((b) => b.href && SAFE.test(b.href));
 ---
 
@@ -53,6 +56,11 @@ const buttons = [
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0.75rem;
 		margin-bottom: 1.25rem;
+	}
+
+	/* Three buttons: the form button spans the full row under the other two */
+	.rk-contact__btn:nth-child(3):last-child {
+		grid-column: 1 / -1;
 	}
 
 	@media (max-width: 560px) {

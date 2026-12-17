@@ -6,6 +6,7 @@ import Marker from "./Marker.astro";
 import Note from "./Note.astro";
 import Contact from "./Contact.astro";
 import Help from "./Help.astro";
+import Illust from "./Illust.astro";
 
 // This export name is required by EmDash
 export const blockComponents = {
@@ -17,4 +18,5 @@ export const blockComponents = {
 	rinkuNote: Note,
 	rinkuContact: Contact,
 	rinkuHelp: Help,
+	rinkuIllust: Illust,
 };
