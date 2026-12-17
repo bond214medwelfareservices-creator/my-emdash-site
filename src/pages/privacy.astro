@@ -6,6 +6,8 @@ import { STATION } from "../utils/station";
 
 /* 制定日（本番公開日）。改定したときは「改定日」を書き足す。 */
 const ESTABLISHED = "2026年12月5日";
+/* 改定日（直近）。第4項にアクセス解析の一文を追加 */
+const REVISED = "2026年12月18日";
 
 type Section = {
 	title: string;
@@ -46,6 +48,7 @@ const sections: Section[] = [
 		title: "4. 外部サービスの利用",
 		paragraphs: [
 			"ホームページの運営、フォームの受信、迷惑送信の防止のため、Cloudflare社（アメリカ）などのクラウドサービスを利用しています。お問い合わせの内容は、これらのサービスを通じて私たちのメールに届きます。各社とは適切な安全管理のもとで利用しています。",
+			"また、ホームページの利用状況を把握するため、Cloudflare社のアクセス解析（Cloudflare Web Analytics）を利用しています。この解析はCookieを使わず、個人を特定する情報は集めません。",
 		],
 	},
 	{
@@ -121,6 +124,7 @@ const description =
 
 			<footer class="policy__sign">
 				<p>制定日：{ESTABLISHED}</p>
+				<p>改定日：{REVISED}</p>
 				<p>{STATION.operator}　代表社員　岩澤竜弥</p>
 			</footer>
 		</article>
